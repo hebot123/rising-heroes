@@ -46,7 +46,7 @@ import {
   WEEK,
 } from "./ledger";
 
-import { deviceRequest, downloadBackup } from "./device.js";
+import { deviceRequest, downloadBackup, syncActive } from "./device.js";
 const onDevice = import.meta.env.MODE === "pages";
 const base = import.meta.env.BASE_URL;
 async function request(body) {
@@ -185,6 +185,7 @@ function App() {
         admin: admin.current,
         rev: payload?.s?.rev,
         fromPractice: !!payload?.demo,
+        cloud: !!payload?.cloud,
         ...action,
       });
       // Older servers have no wish timestamps. Keep only dates on this device.
@@ -231,10 +232,18 @@ function App() {
     function refresh() {
       if (!document.hidden && !document.querySelector("dialog")) send();
     }
-    const interval = setInterval(refresh, 30000);
+    // Fetch on return immediately and poll visible, linked devices every two minutes.
+    // Keep the server and local-only timers at their existing cadence.
+    let pulses = 0;
+    const interval = setInterval(() => {
+      pulses++;
+      if (!onDevice || !syncActive() || pulses % 4 === 0) refresh();
+    }, 30000);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(interval);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
@@ -774,12 +783,35 @@ function App() {
                         " · " +
                         s.zone}
                   </p>
-                  {onDevice && (
-                    <p>
-                      Family data stays in this browser. Back up before clearing
-                      browsing data or switching devices.
-                    </p>
-                  )}
+                  {onDevice &&
+                    (payload.cloud ? (
+                      <p>
+                        Automatic sync is on. Changes save as you go. This
+                        device checks for updates every two minutes while the
+                        app is open.
+                      </p>
+                    ) : (
+                      <>
+                        <p>
+                          {demo
+                            ? "Already started a shared town? Join with your parent password."
+                            : "Your town is saved in this browser. Start sharing from the device with the balances you want to keep."}
+                        </p>
+                        <div className="actions">
+                          {!demo && (
+                            <button
+                              className="primary"
+                              onClick={() => open("Enable automatic sync")}
+                            >
+                              Enable automatic sync
+                            </button>
+                          )}
+                          <button onClick={() => open("Join synced town")}>
+                            Join synced town
+                          </button>
+                        </div>
+                      </>
+                    ))}
                   {!demo && (
                     <div className="actions">
                       <button onClick={() => downloadBackup(s)}>
@@ -873,10 +905,24 @@ function App() {
               Practice mode · Start family setup <ChevronRight size={16} />
             </button>
           ) : (
-            <span>Family ledger · USD{onDevice && " · This browser only"}</span>
+            <span>
+              {payload.cloud
+                ? error
+                  ? "Sync needs attention"
+                  : "Auto-sync · Last synced " +
+                    local(s, payload.now).toFormat("h:mm:ss a")
+                : "Family ledger · USD" +
+                  (onDevice ? " · This browser only" : "")}
+            </span>
           )}
-          <button onClick={() => send()}>
-            <RefreshCw size={16} /> Refresh
+          <button
+            disabled={busy}
+            onClick={() =>
+              send({}, null, payload.cloud ? "Synced!" : "Updated!")
+            }
+          >
+            <RefreshCw size={16} />{" "}
+            {payload.cloud ? (busy ? "Syncing…" : "Sync now") : "Refresh"}
           </button>
         </footer>
       </main>
@@ -984,6 +1030,52 @@ function App() {
             </form>
           )}
           {onDevice && title === "Restore backup" && <Restore send={send} />}
+          {onDevice &&
+            ["Enable automatic sync", "Join synced town"].includes(title) && (
+              <form
+                onSubmit={(e) =>
+                  send(
+                    {
+                      ...dataOf(e),
+                      type:
+                        title === "Join synced town"
+                          ? "joinSync"
+                          : "enableSync",
+                    },
+                    "Today",
+                    "Automatic sync is on!",
+                  )
+                }
+              >
+                {title === "Enable automatic sync" ? (
+                  <>
+                    <p>
+                      Share this town, including the {usd(s.wallet)} wallet,
+                      with your family devices. A private copy is saved on
+                      Vercel. Use the activation code only on this first device.
+                    </p>
+                    <Field name="code" title="One-time activation code" />
+                  </>
+                ) : (
+                  <p>
+                    Enter the parent password for your shared town. This device
+                    will use the shared balances. Local records stay separate
+                    and won’t be merged.
+                  </p>
+                )}
+                <Field
+                  name="pass"
+                  type="password"
+                  max={128}
+                  title="Parent password"
+                />
+                <button className="primary" disabled={busy}>
+                  {title === "Join synced town"
+                    ? "Connect this device"
+                    : "Start syncing"}
+                </button>
+              </form>
+            )}
           {title === "Family setup" && (
             <Setup send={send} localOnly={localOnly} open={open} />
           )}
@@ -1113,8 +1205,11 @@ function Setup({ send, localOnly, open }) {
         <>
           <small>
             Use a regular tab on Sophie’s device. This ledger stays in this
-            browser. No online sync. Download backups in Parent HQ.
+            browser until you enable automatic sync in Parent HQ.
           </small>
+          <button type="button" onClick={() => open("Join synced town")}>
+            Join synced town
+          </button>
           <button type="button" onClick={() => open("Restore backup")}>
             Restore from a backup
           </button>

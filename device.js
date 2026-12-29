@@ -1,4 +1,49 @@
-// Single-browser edition for static hosting. No ledger requests leave this device.
+// Private sync is opt-in. Keep the original browser ledger intact when connecting.
+const syncKey = "sophieville.sync.v1";
+const endpoint = "https://sophieville-sync.vercel.app/api/sync";
+export const syncActive = () => !!localStorage.getItem(syncKey);
+async function syncRequest(action, link) {
+  if (action.type === "logout") {
+    localStorage.setItem(syncKey, "{}");
+    return { locked: true };
+  }
+  if (link && !link.session && action.type !== "login") return { locked: true };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      signal: controller.signal,
+      cache: "no-store",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...action, session: link?.session }),
+    });
+    if (response.status === 401) {
+      localStorage.setItem(syncKey, "{}");
+      return { locked: true };
+    }
+    const result = await response.json();
+    if (!response.ok)
+      throw Error(result.error || "Sync unavailable. Refresh and try again.");
+    const { session, ...payload } = result;
+    requireThat(
+      session && payload.cloud && payload.s,
+      "Sync unavailable. Try again.",
+    );
+    if (session !== link?.session)
+      localStorage.setItem(syncKey, JSON.stringify({ session }));
+    return payload;
+  } catch (e) {
+    if (e.name === "AbortError" || e.name === "TypeError")
+      throw Error(
+        "Couldn’t confirm sync. Reconnect and sync before trying again.",
+      );
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 import { DateTime } from "luxon";
 import { act, create, requireThat, tick } from "./ledger.js";
 import { practiceRequest } from "./practice.js";
@@ -90,8 +135,42 @@ export async function deviceRequest(action) {
   return navigator.locks.request(storageKey, async () => {
     const now = Date.now(),
       { type } = action;
+    const link = JSON.parse(localStorage.getItem(syncKey));
+    if (link) {
+      requireThat(
+        action.cloud || ["state", "login", "logout"].includes(type),
+        "Sync is active. Refresh before making changes.",
+      );
+      return syncRequest(action, link);
+    }
+    requireThat(!action.cloud, "Refresh before making changes.");
     const raw = localStorage.getItem(storageKey);
     let family = raw ? JSON.parse(raw) : null;
+    if (type === "joinSync" || type === "enableSync") {
+      if (family) {
+        requireThat(
+          !family.locked &&
+            access &&
+            action.admin === access.token &&
+            access.expires > now,
+          "Unlock Parent HQ again.",
+        );
+      }
+      if (type === "enableSync") {
+        requireThat(
+          family && family.town.rev === action.rev,
+          "Refresh your family ledger first.",
+        );
+        requireThat(
+          (await verifier(action.pass, family.salt)) === family.digest,
+          "Check your parent password.",
+        );
+        action.town = family.town;
+      }
+      const result = await syncRequest(action, null);
+      access = null;
+      return result;
+    }
     if (type === "setup" || type === "restore") {
       requireThat(!family, "A family already lives here. Refresh to see it.");
       const salt = crypto.randomUUID();

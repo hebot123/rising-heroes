@@ -4,18 +4,33 @@
 
 ## GitHub Pages edition
 
-Open the link in a regular browser tab, then choose **Practice → Start family setup**. Either create a town or tap **Restore from a backup** before creating a town. Use the same device and browser for daily use. If installing a Home Screen copy, open that copy before setup because it may have separate storage.
+Open the link in a regular browser tab. If installing a Home Screen copy, open that copy first because it may have separate storage.
 
-- The Pages app runs entirely in your browser. Practice uses tab storage. The family ledger uses local browser storage. Allowance, interest, wish reminders and happiness check-ins catch up when you return. There is no live sync or push service on Pages.
+### Automatic sync
+
+1. On the one device with the correct balances, open Parent HQ. If starting fresh, use **Practice → Start family setup**. You can also restore a backup there before creating a town.
+2. Save a backup. Choose **Enable automatic sync**, then enter the one-time activation code and the existing parent password. This uploads this town to the private Sophieville sync service. The code prevents visitors to the public site from claiming the shared town.
+3. On each other device, open **Parents → Join synced town**. Use the same parent password. If there is already a separate town on that device, unlock Parent HQ there and download a backup first. Joining switches to the shared town without merging local records.
+4. Look for **Auto-sync** at the bottom. Each confirmed change saves immediately. The app checks on open, on return and every two minutes while visible outside a dialog. Use **Sync now** for an immediate check. If a change conflicts, sync and check the balance before retrying. Synced towns need a connection. Allowances, maturity and reminders catch up when connected. No push service runs while closed in this edition.
+
+### Local storage and backups
+
+- Practice uses tab storage. Until you choose sync, the family ledger uses local browser storage. A synced device keeps a session for up to 90 days. Parent HQ unlocks separately for ten minutes.
 - **Parents → Download backup** saves your tasks and balances to a JSON file. Keep it private. Save a copy before clearing site data, changing browsers or switching domains. Browser storage can be lost. The parent password guards the interface and is not encryption. Other sites hosted on the same origin share its storage boundary. Use only trusted devices and a unique password.
 - To move from a PC running the server edition, use its Parent HQ backup button, transfer the file to the iPad and restore it there. Choose a password on the new device. Changes to either copy do not transfer automatically.
 - The public repository contains source code, sample records, tests and artwork. Do not commit ledger files, backups or credentials.
 
 For local testing, run `npm ci`, `npm run build:pages` and `npm run test:pages`. The deployment workflow publishes only `pages-dist/` after tests pass on main. The build uses the path `/sophieville/`. For a dedicated domain root, build with `npx vite build --mode pages --base=/ --outDir pages-dist`.
 
+### Sync service deployment
+
+The Vercel project runs the Node function in `api/sync.js` with `ledger.js`, Luxon and @vercel/blob. Use a dedicated private Blob store with consistent reads and conditional writes. Configure SYNC_SETUP_SHA256 with the lowercase SHA-256 hex digest of a random activation code in the deployment environment or inject only that digest during the backend build. Keep the activation code outside source control. Use a separate project and credentials for any fork, update the allowed origin and device endpoint, and redeploy API changes separately from Pages.
+
+For integration testing use only a test deployment with its own ledger path. Build Pages, then run `node tests/sync.mjs` with SOPHIEVILLE_TEST_CODE for that deployment. This test uses two browser contexts and waits for the real two-minute timer.
+
 ## Server edition
 
-Use the server edition for access from multiple devices. The instructions below apply to that edition.
+The optional self-hosted server has its own database. These instructions apply only to that edition.
 
 On this PC, visit [Sophieville](http://127.0.0.1:4173). If the server is stopped, double-click **Start Sophieville.cmd** in this folder. Keep one server running. The local address works on this PC only.
 
