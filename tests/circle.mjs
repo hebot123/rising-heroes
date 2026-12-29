@@ -1,0 +1,82 @@
+import { create } from "../ledger.js";
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+const now = Date.now();
+const first = new Date(now + 5 * 86400000).toISOString().slice(0, 10);
+function family(opening) {
+  const pass = randomUUID(),
+    town = create({ zone: "UTC", first, opening }, now);
+  let current = {};
+  async function send(type, more = {}, expect = 200) {
+    const r = await fetch("https://sophieville-sync.vercel.app/api/check", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://hebot123.github.io",
+      },
+      body: JSON.stringify({
+        type,
+        id: randomUUID(),
+        rev: current.s?.rev,
+        familyId: current.familyId,
+        session: current.session,
+        admin: current.admin,
+        ...(["enableSync", "enroll"].includes(type)
+          ? { pass, town }
+          : type === "unlock"
+            ? { pass }
+            : {}),
+        ...more,
+      }),
+    });
+    const p = await r.json();
+    assert.equal(r.status, expect, type + " " + (p.error || ""));
+    if (expect === 200) current = p;
+    return p;
+  }
+  return send;
+}
+const a = family(1234),
+  b = family(3000);
+await a("enableSync", { code: process.env.RH_TEST_CODE });
+await a("unlock");
+const code = (await a("invite")).guild.code;
+const other = (await b("enroll", { code })).familyId;
+const req = (await a("state")).guild.pending[0];
+await a("allowFriend", { target: req.key });
+await a("profile", { name: "Scout", bio: "Test bio", avatar: 1 });
+assert.equal((await b("state")).guild.friends[0].bio, "");
+await a("publish", { share: true });
+const friend = (await b("state")).guild.friends[0];
+assert.equal(friend.bio, "Test bio");
+assert.ok(!("wallet" in friend));
+await b("state", { familyId: "home" }, 401);
+const team = (await a("formTeam", { friends: [other], boss: 1 })).guild.teams[0]
+  .id;
+await b("state");
+await b("acceptTeam", { target: team });
+for (const f of [a, b]) {
+  await f("state");
+  const fight = (await f("startFight", { kind: 1, team })).s.fight;
+  assert.equal(fight.cards.length, 10);
+  assert.ok(!fight.cards[0].a);
+  const answers = fight.cards.map((c) =>
+    c.q
+      .split(" × ")
+      .map(Number)
+      .reduce((x, y) => x * y),
+  );
+  await f("finishFight", { target: fight.id, answers });
+}
+for (const [f, w] of [
+  [a, 1234],
+  [b, 3000],
+]) {
+  const r = await f("state");
+  assert.equal(r.s.wallet, w);
+  assert.ok(r.s.badges.includes("Guild victory · Multiplicus"));
+  assert.equal(r.guild.teams.length, 0);
+}
+console.log(
+  "Independent family accounts, approval, isolated balances, server-scored team boss and badges passed.",
+);

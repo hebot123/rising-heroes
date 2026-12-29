@@ -55,6 +55,8 @@ import {
 } from "./ledger";
 
 import { deviceRequest, downloadBackup, syncActive } from "./device.js";
+import { Paths, Starlands, Guild } from "./Starlands";
+import { traits } from "./heroes";
 const onDevice = import.meta.env.MODE === "pages";
 const base = import.meta.env.BASE_URL;
 async function request(body) {
@@ -222,7 +224,10 @@ function App() {
         p.parent = false;
       }
       if (p.locked || type !== "state") close();
-      if (next) go(next);
+      if (next) {
+        go(next);
+        window.scrollTo(0, 0);
+      }
       if (text) msg(text);
     } catch (e) {
       fail(
@@ -283,7 +288,7 @@ function App() {
   const logo = (
     <div className="logo">
       <img src={base + "icon.svg"} alt="" />
-      Sophieville
+      Rising Heroes
     </div>
   );
   if (!payload || payload.locked)
@@ -491,17 +496,23 @@ function App() {
       </header>
       <main className="wrap">
         {!modal && warning}
-        {page === "Today" ? (
+        {["Hero", "Arena", "Battle", "Results", "Guild"].includes(page) ? (
+          <Starlands
+            {...{ page, s, nav, send, open, busy }}
+            g={payload.guild}
+          />
+        ) : page === "Today" ? (
           <>
             <div className="hero">
               <div>
-                <div className="date">{date.toFormat("cccc, MMMM d")}</div>
-                <h1>Hi, Sophie!</h1>
+                <div className="date">Welcome to the</div>
+                <h1>Starlands</h1>
                 <div className="pay">
                   <CalendarDays size={19} /> Payday on {pay.toFormat("cccc")}
                 </div>
               </div>
             </div>
+            <Paths s={s} nav={nav} />
             <Adventure s={s} open={open} />
             {moneyCards}
             {s.wishes.some((w) => w.alert) && (
@@ -553,7 +564,7 @@ function App() {
                           null,
                           progress + 1 === s.tasks.length
                             ? "All quests done! +1 star"
-                            : "Nice work, Sophie! +1 star",
+                            : "Nice work, hero! +1 star",
                         )
                       }
                     >
@@ -594,7 +605,7 @@ function App() {
                 {!jobs.length && (
                   <p>
                     No missions yet. A parent can post your next adventure in
-                    Parent HQ.
+                    Guild Masters.
                   </p>
                 )}
               </section>
@@ -606,12 +617,14 @@ function App() {
             <div className="heading">
               <h1>
                 {page === "Parents"
-                  ? "Parent HQ"
+                  ? "Guild Masters"
                   : page === "Diary"
-                    ? "My diary"
+                    ? "Hero Journal"
                     : page === "Bank"
-                      ? "Bank of Sophie"
-                      : "My " + page.toLowerCase()}
+                      ? "Royal Bank"
+                      : page === "Wallet"
+                        ? "Coin Pouch"
+                        : "Trading Post"}
               </h1>
               {page === "Wallet" && (
                 <button
@@ -818,6 +831,13 @@ function App() {
                         <div className="actions">
                           {!demo && (
                             <button
+                              onClick={() => open("Use friend invitation")}
+                            >
+                              Use friend invitation
+                            </button>
+                          )}
+                          {!demo && (
+                            <button
                               className="primary"
                               onClick={() => open("Enable automatic sync")}
                             >
@@ -846,6 +866,7 @@ function App() {
                     </button>
                   )}
                 </section>
+                <Guild s={s} g={payload.guild} manage send={send} />
                 <div className="columns">
                   <section>
                     <div className="line">
@@ -886,7 +907,7 @@ function App() {
                 <section>
                   <h2>Cash handoffs</h2>
                   <p>
-                    Give Sophie the item price. The family keeps the tax.
+                    Give your hero the item price. The family keeps the tax.
                     Recording payment won’t change her wallet.
                   </p>
                   {s.buys.map((b) => (
@@ -1053,7 +1074,11 @@ function App() {
           )}
           {onDevice && title === "Restore backup" && <Restore send={send} />}
           {onDevice &&
-            ["Enable automatic sync", "Join synced town"].includes(title) && (
+            [
+              "Enable automatic sync",
+              "Use friend invitation",
+              "Join synced town",
+            ].includes(title) && (
               <form
                 onSubmit={(e) =>
                   send(
@@ -1062,14 +1087,25 @@ function App() {
                       type:
                         title === "Join synced town"
                           ? "joinSync"
-                          : "enableSync",
+                          : title === "Use friend invitation"
+                            ? "enroll"
+                            : "enableSync",
                     },
                     "Today",
                     "Automatic sync is on!",
                   )
                 }
               >
-                {title === "Enable automatic sync" ? (
+                {title === "Use friend invitation" ? (
+                  <>
+                    <p>
+                      Connect your own family using the other parent’s
+                      invitation. Only approved profiles and team progress are
+                      shared. Your ledger stays separate.
+                    </p>
+                    <Field name="code" title="Friend invitation code" />
+                  </>
+                ) : title === "Enable automatic sync" ? (
                   <>
                     <p>
                       Share this town, including the {usd(s.wallet)} wallet,
@@ -1079,11 +1115,18 @@ function App() {
                     <Field name="code" title="One-time activation code" />
                   </>
                 ) : (
-                  <p>
-                    Enter the parent password for your shared town. This device
-                    will use the shared balances. Local records stay separate
-                    and won’t be merged.
-                  </p>
+                  <>
+                    <Field
+                      name="familyId"
+                      title="Family ID (leave blank for founding family)"
+                      required={false}
+                    />
+                    <p>
+                      Enter the parent password for your shared town. This
+                      device will use the shared balances. Local records stay
+                      separate and won’t be merged.
+                    </p>
+                  </>
                 )}
                 <Field
                   name="pass"
@@ -1168,7 +1211,7 @@ function Restore({ send }) {
       }
     >
       <p>
-        Use a Sophieville backup from Parent HQ to start with your saved
+        Use a Rising Heroes backup from Guild Masters to start with your saved
         balances and tasks. This copy lives in this browser. It won’t sync with
         other devices.
       </p>
@@ -1226,8 +1269,8 @@ function Setup({ send, localOnly, open }) {
       {onDevice && (
         <>
           <small>
-            Use a regular tab on Sophie’s device. This ledger stays in this
-            browser until you enable automatic sync in Parent HQ.
+            Use a regular tab on your hero’s device. This ledger stays in this
+            browser until you enable automatic sync in Guild Masters.
           </small>
           <button type="button" onClick={() => open("Join synced town")}>
             Join synced town
@@ -1276,8 +1319,8 @@ function Setup({ send, localOnly, open }) {
         max={128}
       />
       <small>
-        Use this password to unlock the town and open Parent HQ. Keep it
-        private. Sophie can use a signed-in device on her own.
+        Use this password to unlock the town and open Guild Masters. Keep it
+        private. Your hero can use a signed-in device on her own.
       </small>
       <button className="primary">Create family town</button>
     </form>
@@ -1313,6 +1356,14 @@ function Manage({ item, title, send }) {
       {job ? (
         <>
           <RankSelect />
+          <label>
+            Hero skill
+            <select name="attr" defaultValue="Responsibility">
+              {traits.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
           <Field title="What counts as done?" name="details" max={200} />
           <Money title="Reward ($)" />
         </>

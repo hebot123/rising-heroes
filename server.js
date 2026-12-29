@@ -55,7 +55,7 @@ function notify(subs) {
       .sendNotification(
         sub,
         JSON.stringify({
-          title: "Sophieville",
+          title: "Rising Heroes",
           body: "Something new is waiting for you!",
         }),
         { TTL: 86400 },
@@ -107,7 +107,7 @@ app.post("/api", express.json({ limit: "12kb" }), (req, res) => {
         req.body &&
         (!req.get("Origin") ||
           new URL(req.get("Origin")).host === req.get("host")),
-      "Use the Sophieville app.",
+      "Use the Rising Heroes app.",
     );
     const a = req.body,
       auth = get("auth");
@@ -173,7 +173,7 @@ app.post("/api", express.json({ limit: "12kb" }), (req, res) => {
       start(true);
     } else if (!sess) {
       if (auth) return res.json({ locked: true, singlePassword: true });
-      requireThat(a.type === "state", "Reload Sophieville.");
+      requireThat(a.type === "state", "Reload Rising Heroes.");
       start(false);
     }
     const demo = !sess.real;
@@ -292,6 +292,6 @@ const server =
     : app;
 server.listen(Number(process.env.PORT || 4173), host, () =>
   console.log(
-    "Sophieville running on " + host + ":" + (process.env.PORT || 4173),
+    "Rising Heroes running on " + host + ":" + (process.env.PORT || 4173),
   ),
 );

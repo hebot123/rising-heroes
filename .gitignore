@@ -6,7 +6,7 @@ work/
 *.sqlite*
 *.pem
 *.key
-Sophieville.md
+RisingHeroes.md
 .wrangler/
 .dev.vars*
 *.sqlite-*
@@ -15,4 +15,5 @@ Sophieville.md
 .vscode/
 pages-dist/
 
+rising-heroes-*.json
 sophieville-*.json

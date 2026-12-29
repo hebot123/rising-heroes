@@ -3,11 +3,11 @@ import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import path from "node:path";
-const code = process.env.SOPHIEVILLE_TEST_CODE;
+const code = process.env.RH_TEST_CODE;
 assert.ok(code, "Configure a separate test deployment first.");
 const password = randomUUID();
 const browser = await chromium.launch({ channel: "chrome" });
-const root = "https://hebot123.github.io/sophieville/";
+const root = "https://hebot123.github.io/rising-heroes/";
 const tab = async () => {
   const p = await browser.newPage({
     viewport: { width: 820, height: 1024 },
@@ -44,7 +44,7 @@ try {
     await click(p, "Parents");
     await fill(p, "pass", password);
     await click(p, "Unlock");
-    await see(p, "Parent HQ");
+    await see(p, "Guild Masters");
   };
   await unlock(a);
   await click(a, "Enable automatic sync");

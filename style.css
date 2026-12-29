@@ -197,7 +197,7 @@ nav svg {
 }
 .hero {
   aspect-ratio: 4.25;
-  background: #abe8ff url("/adventure.png") center 36% / cover;
+  background: #abe8ff url("/starlands.png") center 25% / cover;
   border-radius: 32px;
   margin: 26px 0 20px;
   display: flex;
@@ -1094,5 +1094,195 @@ textarea {
   }
   .pals {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+:root {
+  --ink: #21234b;
+  --grape: #5a3bab;
+  background: #f6f6ff;
+}
+.logo {
+  color: #292453;
+  white-space: nowrap;
+  font-size: clamp(20px, 2.4vw, 31px);
+}
+.hero {
+  margin-bottom: 14px;
+}
+.paths,
+.bossGrid,
+.tables,
+.keys {
+  display: grid;
+  gap: 12px;
+}
+.paths {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 16px;
+}
+.paths button {
+  background: #35306a;
+  color: white;
+  box-shadow: inset 0 -4px #0002;
+  min-height: 56px;
+}
+.paths button:nth-child(2) {
+  background: #6341b9;
+}
+.paths button:last-child {
+  background: #137669;
+}
+.paths svg {
+  color: #ffdb82;
+}
+.bossGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0;
+}
+.boss {
+  flex-direction: column;
+  background: linear-gradient(150deg, #342669, #242341);
+  color: white;
+  padding: 20px 8px;
+  font-size: 15px;
+  min-height: 200px;
+}
+.boss:nth-child(3n + 2) {
+  background: linear-gradient(150deg, #246f81, #193053);
+}
+.boss b {
+  font: 600 22px var(--font);
+}
+.boss small {
+  color: #ffe6a1;
+}
+.boss span {
+  font-size: 52px;
+  filter: drop-shadow(2px 7px 6px #0004);
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.pick input {
+  width: 22px;
+  accent-color: var(--grape);
+  height: 22px;
+}
+.tables {
+  grid-template-columns: repeat(6, 1fr);
+}
+.keys {
+  grid-template-columns: repeat(3, 1fr);
+}
+.keys button {
+  font-size: 21px;
+}
+.battle {
+  max-width: 680px;
+  margin: auto;
+  text-align: center;
+  background: linear-gradient(#e7deff, #fff 57%);
+}
+.battle form {
+  max-width: 390px;
+  margin: auto;
+}
+.battle h2,
+.battle h3 {
+  justify-content: center;
+}
+.battle h3 {
+  margin: 20px auto;
+  font-size: 26px;
+  line-height: 1.3;
+}
+.battle input {
+  text-align: center;
+  font-size: 28px;
+}
+.battle details,
+.friend {
+  border-radius: 18px;
+  background: #f7f3ff;
+  padding: 16px;
+  margin: 12px 0;
+}
+summary {
+  cursor: pointer;
+}
+.beast {
+  font-size: 80px;
+  animation: pop 0.42s ease-out;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.7) rotate(-8deg);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beast {
+    animation: none;
+  }
+}
+.choices {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plain {
+  margin-top: 16px;
+  background: transparent;
+}
+.Platinum {
+  background: #d9f4fa;
+  color: #226479;
+}
+.Diamond {
+  color: #3250a6;
+  background: #dae2ff;
+}
+.Legendary {
+  background: #512b83;
+  color: #ffe496;
+}
+.friend {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 940px) {
+  .bossGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paths button {
+    font-size: 15px;
+    padding: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .tables {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .paths button {
+    font-size: 12px;
+    gap: 4px;
+    flex-direction: column;
+    padding: 7px 2px;
+  }
+  .paths {
+    gap: 6px;
+  }
+  .boss b {
+    font-size: 18px;
+  }
+  .hero h1 {
+    font-size: 5.8vw;
   }
 }

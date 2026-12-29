@@ -1,3 +1,4 @@
+import { guild } from "../guild.js";
 import { get, put } from "@vercel/blob";
 import {
   randomBytes,
@@ -6,7 +7,7 @@ import {
   timingSafeEqual,
   scryptSync,
 } from "node:crypto";
-import { act, tick, DAY } from "../ledger.js";
+import { tick, DAY } from "../ledger.js";
 
 // Only the deployment's one-time activation code can initialize a family.
 // The digest is a build setting. The code never ships with the app.
@@ -52,7 +53,7 @@ export default async function sync(req, res) {
   res.setHeader("Access-Control-Max-Age", "7200");
   const fail = (status, error) => res.status(status).json({ error });
   if (req.headers.origin !== origin)
-    return fail(403, "Open Sophieville on GitHub Pages.");
+    return fail(403, "Open Rising Heroes on GitHub Pages.");
   if (req.method === "OPTIONS") return res.status(204).end();
   if (
     req.method !== "POST" ||
@@ -63,29 +64,44 @@ export default async function sync(req, res) {
     const a = req.body,
       now = Date.now(),
       type = a?.type;
-    const boot = type === "enableSync",
+    const enroll = type === "enroll",
+      boot = type === "enableSync" || enroll,
       login = type === "joinSync" || type === "login",
       unlock = type === "unlock";
     if (!type || !/^[a-f0-9-]{36}$/.test(a.id))
       return fail(400, "Invalid action.");
     if (
       boot &&
+      !enroll &&
       (!activationHash || !equal(hash(String(a.code).trim()), activationHash))
     )
       return fail(403, "Check your activation code.");
     if ((login || unlock || boot) && !rateLimit(req, now))
       return fail(429, "Wait a minute before trying again.");
     if (!(boot || login || a.session)) return fail(401, "Sign in again.");
-    const file = await get(path, { access: "private", useCache: false });
-    if (boot && file)
+    const file = await get(path, {
+      access: "private",
+      useCache: false,
+      headers: { "Accept-Encoding": "identity" },
+    });
+    if (boot && !enroll && file)
       return fail(409, "Sync is already active. Choose Join synced town.");
-    if (!boot && !file)
+    if ((!boot || enroll) && !file)
       return fail(404, "Enable sync on the first device first.");
+    let root = file ? await new Response(file.stream).json() : null;
+    let familyId = String(a.familyId || "home").trim() || "home";
     let record;
     if (boot) {
       const s = a.town;
       if (
         !s ||
+        !Array.isArray(s.events) ||
+        !Array.isArray(s.notices) ||
+        !Array.isArray(s.badges) ||
+        !s.badges.every((b) => typeof b === "string") ||
+        !Array.isArray(s.jobs) ||
+        s.jobs.some((j) => !j) ||
+        (s.showcase && !Array.isArray(s.showcase)) ||
         !Number.isSafeInteger(s.wallet) ||
         s.wallet < 0 ||
         !Number.isSafeInteger(s.rev) ||
@@ -97,6 +113,10 @@ export default async function sync(req, res) {
         a.pass.length > 128
       )
         return fail(400, "Check the ledger and password.");
+      delete s.sharedProfile;
+      delete s.fight;
+      if (JSON.stringify(s).length > 200000)
+        return fail(400, "Family ledger too large for the shared circle.");
       const salt = random();
       record = {
         s,
@@ -104,7 +124,24 @@ export default async function sync(req, res) {
         secret: random(),
         digest: scryptSync(a.pass, salt, 32).toString("hex"),
       };
-    } else record = await new Response(file.stream).json();
+      if (enroll) {
+        try {
+          familyId = guild(root).register(a.code, record, now);
+        } catch (e) {
+          return fail(400, e.message);
+        }
+      } else {
+        root = record;
+        familyId = "home";
+      }
+    } else {
+      try {
+        record = guild(root).get(familyId);
+      } catch {
+        return fail(403, "Check family ID and password.");
+      }
+    }
+    const group = guild(root);
     const { s, secret } = record;
     if (!boot && !login && !valid(secret, a.session, "device", now))
       return fail(401, "Please sign in again.");
@@ -139,22 +176,33 @@ export default async function sync(req, res) {
           "Another device made a change. Sync now and check before trying again.",
         );
       try {
-        act(s, a, now, !!admin);
+        group.run(familyId, a, now, !!admin);
       } catch (e) {
         return fail(400, e.message);
       }
     }
     if (write || advanced) s.rev++;
+    const shared = group.view(familyId, !!admin);
     if (boot || write || advanced) {
-      await put(path, JSON.stringify(record), {
+      await put(path, JSON.stringify(root), {
         access: "private",
         addRandomSuffix: false,
-        contentType: "application/json",
-        ...(file ? { ifMatch: file.blob.etag } : { allowOverwrite: false }),
+        contentType: "application/octet-stream",
+        ...(file
+          ? { ifMatch: file.blob.etag.replace(/^W\//, "") }
+          : { allowOverwrite: false }),
       });
     }
+    const visible = { ...s };
+    if (s.fight)
+      visible.fight = {
+        ...s.fight,
+        cards: s.fight.cards.map(({ q, options }) => ({ q, options })),
+      };
     return res.json({
-      s,
+      s: visible,
+      guild: shared,
+      familyId,
       now,
       session,
       admin,
@@ -164,6 +212,7 @@ export default async function sync(req, res) {
     });
   } catch (e) {
     if (
+      /Precondition failed|ETag mismatch/i.test(e.message) ||
       e.name === "BlobPreconditionFailedError" ||
       e.name === "BlobAlreadyExistsError"
     )

@@ -6,12 +6,12 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
 const app = express();
-app.use("/sophieville", express.static("pages-dist"));
+app.use("/rising-heroes", express.static("pages-dist"));
 const server = app.listen(0, "127.0.0.1");
 await once(server, "listening");
 const url =
   process.env.PAGES_URL ||
-  "http://127.0.0.1:" + server.address().port + "/sophieville/";
+  "http://127.0.0.1:" + server.address().port + "/rising-heroes/";
 let browser;
 try {
   browser = await chromium.launch({ channel: process.env.BROWSER || "chrome" });
@@ -41,7 +41,19 @@ try {
   const see = (p, text) => p.getByText(text).first().waitFor();
   const fill = (p, name, val) => p.locator('[name="' + name + '"]').fill(val);
   const p = await tab();
-  await see(p, "Hi, Sophie");
+  await see(p, "Starlands");
+  await click(p, /Boss arena/i);
+  await click(p, "× 7");
+  for (let i = 0; i < 12; i++) {
+    const question = await p.locator(".battle h3").innerText();
+    const [x, y] = question.split(" × ").map(Number);
+    await p.getByLabel("Answer", { exact: true }).fill(String(x * y));
+    await click(p, "Next");
+  }
+  await click(p, "Reveal my result");
+  await see(p, "Table 7");
+  await see(p, "12 / 12 correct");
+  await click(p, "Back to camp");
   await click(p, "Practice");
   await click(p, "Skip 1 week");
   await see(p, "$32.50");

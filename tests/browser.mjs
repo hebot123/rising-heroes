@@ -34,7 +34,7 @@ try {
   const fill = (name, val) => p.locator('[name="' + name + '"]').fill(val);
   const see = (text) => p.getByText(text, { exact: false }).first().waitFor();
   await p.goto(url);
-  await see("Hi, Sophie");
+  await see("Starlands");
   for (const width of [375, 768, 820, 1024, 1180, 1280]) {
     await p.setViewportSize({ width, height: 1024 });
     assert.ok(
@@ -105,7 +105,7 @@ try {
   await click("Deposit to bank");
   await fill("amount", "5");
   await click("Lock $5.00 for 7 days");
-  await see("Bank of Sophie");
+  await see("Royal Bank");
   await see("$5.00 locked");
   assert.equal(await p.locator(".balance.gold").count(), 1);
   assert.match(await p.locator(".balance.wallet").innerText(), /\$27\.50/);
@@ -122,7 +122,7 @@ try {
   await see("Check your password.");
   await fill("pass", "test-parent");
   await click("Unlock");
-  await see("Parent HQ");
+  await see("Guild Masters");
   await click("Post");
   await fill("name", "Treasure hunt");
   await fill("details", "Find the missing socks");
@@ -135,8 +135,8 @@ try {
   await click("Save");
   await see("Reading");
   await click("Exit");
-  await see("Hi, Sophie");
-  await click(/Create my explorer/);
+  await see("Starlands");
+  await click(/Create my hero/);
   await click("Fox");
   await fill("name", "Scout");
   await fill("bio", "I love trails");

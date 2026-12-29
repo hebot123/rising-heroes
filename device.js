@@ -1,10 +1,15 @@
 // Private sync is opt-in. Keep the original browser ledger intact when connecting.
-const syncKey = "sophieville.sync.v1";
+const syncKey = "rising-heroes.sync.v1";
+function migrate(key, old) {
+  if (localStorage.getItem(key) === null && localStorage.getItem(old) !== null)
+    localStorage.setItem(key, localStorage.getItem(old));
+}
+migrate(syncKey, "sophieville.sync.v1");
 const endpoint = "https://sophieville-sync.vercel.app/api/sync";
 export const syncActive = () => !!localStorage.getItem(syncKey);
 async function syncRequest(action, link) {
   if (action.type === "logout") {
-    localStorage.setItem(syncKey, "{}");
+    localStorage.setItem(syncKey, JSON.stringify({ familyId: link.familyId }));
     return { locked: true };
   }
   if (link && !link.session && action.type !== "login") return { locked: true };
@@ -17,10 +22,17 @@ async function syncRequest(action, link) {
       cache: "no-store",
       credentials: "omit",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...action, session: link?.session }),
+      body: JSON.stringify({
+        ...action,
+        familyId: link?.familyId || action.familyId,
+        session: link?.session,
+      }),
     });
     if (response.status === 401) {
-      localStorage.setItem(syncKey, "{}");
+      localStorage.setItem(
+        syncKey,
+        JSON.stringify({ familyId: link.familyId }),
+      );
       return { locked: true };
     }
     const result = await response.json();
@@ -32,7 +44,10 @@ async function syncRequest(action, link) {
       "Sync unavailable. Try again.",
     );
     if (session !== link?.session)
-      localStorage.setItem(syncKey, JSON.stringify({ session }));
+      localStorage.setItem(
+        syncKey,
+        JSON.stringify({ session, familyId: payload.familyId }),
+      );
     return payload;
   } catch (e) {
     if (e.name === "AbortError" || e.name === "TypeError")
@@ -48,7 +63,8 @@ import { DateTime } from "luxon";
 import { act, create, requireThat, tick } from "./ledger.js";
 import { practiceRequest } from "./practice.js";
 
-const storageKey = "sophieville.family.v1";
+const storageKey = "rising-heroes.family.v1";
+migrate(storageKey, "sophieville.family.v1");
 let access = null;
 async function verifier(password, salt) {
   requireThat(
@@ -106,7 +122,7 @@ function readBackup(text, now) {
     tick(town, now);
     return town;
   } catch {
-    throw Error("Choose a valid Sophieville backup file.");
+    throw Error("Choose a valid Rising Heroes backup file.");
   }
 }
 export function downloadBackup(town) {
@@ -120,7 +136,7 @@ export function downloadBackup(town) {
     new Blob([backup], { type: "application/json" }),
   );
   a.download =
-    "sophieville-" + DateTime.now().toFormat("yyyy-MM-dd-HHmmss") + ".json";
+    "rising-heroes-" + DateTime.now().toFormat("yyyy-MM-dd-HHmmss") + ".json";
   document.body.append(a);
   a.click();
   a.remove();
@@ -146,7 +162,7 @@ export async function deviceRequest(action) {
     requireThat(!action.cloud, "Refresh before making changes.");
     const raw = localStorage.getItem(storageKey);
     let family = raw ? JSON.parse(raw) : null;
-    if (type === "joinSync" || type === "enableSync") {
+    if (type === "joinSync" || type === "enableSync" || type === "enroll") {
       if (family) {
         requireThat(
           !family.locked &&
@@ -156,7 +172,7 @@ export async function deviceRequest(action) {
           "Unlock Parent HQ again.",
         );
       }
-      if (type === "enableSync") {
+      if (type === "enableSync" || type === "enroll") {
         requireThat(
           family && family.town.rev === action.rev,
           "Refresh your family ledger first.",

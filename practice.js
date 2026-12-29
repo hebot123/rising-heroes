@@ -29,10 +29,12 @@ export function practice(now) {
   return s;
 }
 // GitHub Pages has no API. Practice never contacts the family server.
-const storageKey = "sophieville.practice.v1";
+const storageKey = "rising-heroes.practice.v1";
 export function practiceRequest(action) {
   const time = Date.now();
-  const cached = sessionStorage.getItem(storageKey);
+  const cached =
+    sessionStorage.getItem(storageKey) ??
+    sessionStorage.getItem("sophieville.practice.v1");
   const state =
     cached && action.type !== "reset"
       ? JSON.parse(cached)

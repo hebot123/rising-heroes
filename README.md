@@ -1,6 +1,22 @@
-# Sophieville
+# Rising Heroes
 
-[Open Sophieville on GitHub Pages](https://hebot123.github.io/sophieville/)
+[Open Rising Heroes on GitHub Pages](https://hebot123.github.io/rising-heroes/)
+
+## Exploring the Starlands
+
+Each family has one hero and a separate wallet. My hero lets a child write a bio, choose a companion and display earned badges. Guild Masters sets the difficulty. Solo boss battles need 18 of 20 correct, or 11 of 12 for a single times table. The last boss unlocks after the other seven at the same difficulty. Bosses award stars, badges and gear only.
+
+### Playing with friends on the synced website
+
+1. In Guild Masters, create a single-use invitation and give it privately to another parent. It expires after 48 hours. This circle supports up to 16 families.
+2. The other parent sets up their own local family on a separate device or browser profile. In Guild Masters they choose **Use friend invitation** and enter the code and their own password. Already synced families can enter the code directly in Guild Masters.
+3. Keep the family ID shown in Guild hall for signing in on another device. Confirm the ID with the inviting parent, who approves the connection in Guild Masters.
+4. Review and approve the nickname, avatar and bio before sharing. Edits need fresh approval. Friends see level, displayed badges, pet and gear. Dreams, balances and diary entries stay private. Messages are preset cheers.
+5. Choose two to six mutually approved friends including yourself. Each hero needs 8 of 10 correct in a team battle. For shared real-world missions, each parent verifies and can reward only their own child.
+
+### Moving from Sophieville
+
+Open the new address in the same browser profile on the original device. The app copies existing browser keys and keeps the existing private sync endpoint. Check the balance before replacing an old Home Screen shortcut. Keep a backup when changing browser or device.
 
 ## GitHub Pages edition
 
@@ -8,31 +24,31 @@ Open the link in a regular browser tab. If installing a Home Screen copy, open t
 
 ### Automatic sync
 
-1. On the one device with the correct balances, open Parent HQ. If starting fresh, use **Practice → Start family setup**. You can also restore a backup there before creating a town.
-2. Save a backup. Choose **Enable automatic sync**, then enter the one-time activation code and the existing parent password. This uploads this town to the private Sophieville sync service. The code prevents visitors to the public site from claiming the shared town.
-3. On each other device, open **Parents → Join synced town**. Use the same parent password. If there is already a separate town on that device, unlock Parent HQ there and download a backup first. Joining switches to the shared town without merging local records.
+1. On the one device with the correct balances, open Guild Masters. If starting fresh, use **Practice → Start family setup**. You can also restore a backup there before creating a town.
+2. Save a backup. Choose **Enable automatic sync**, then enter the one-time activation code and the existing parent password. This uploads this town to the private Rising Heroes sync service. The code prevents visitors to the public site from claiming the shared town.
+3. On each other device, open **Parents → Join synced town**. Use the same parent password. If there is already a separate town on that device, unlock Guild Masters there and download a backup first. Joining switches to the shared town without merging local records.
 4. Look for **Auto-sync** at the bottom. Each confirmed change saves immediately. The app checks on open, on return and every two minutes while visible outside a dialog. Use **Sync now** for an immediate check. If a change conflicts, sync and check the balance before retrying. Synced towns need a connection. Allowances, maturity and reminders catch up when connected. No push service runs while closed in this edition.
 
 ### Local storage and backups
 
-- Practice uses tab storage. Until you choose sync, the family ledger uses local browser storage. A synced device keeps a session for up to 90 days. Parent HQ unlocks separately for ten minutes.
+- Practice uses tab storage. Until you choose sync, the family ledger uses local browser storage. A synced device keeps a session for up to 90 days. Guild Masters unlocks separately for ten minutes.
 - **Parents → Download backup** saves your tasks and balances to a JSON file. Keep it private. Save a copy before clearing site data, changing browsers or switching domains. Browser storage can be lost. The parent password guards the interface and is not encryption. Other sites hosted on the same origin share its storage boundary. Use only trusted devices and a unique password.
-- To move from a PC running the server edition, use its Parent HQ backup button, transfer the file to the iPad and restore it there. Choose a password on the new device. Changes to either copy do not transfer automatically.
+- To move from a PC running the server edition, use its Guild Masters backup button, transfer the file to the iPad and restore it there. Choose a password on the new device. Changes to either copy do not transfer automatically.
 - The public repository contains source code, sample records, tests and artwork. Do not commit ledger files, backups or credentials.
 
-For local testing, run `npm ci`, `npm run build:pages` and `npm run test:pages`. The deployment workflow publishes only `pages-dist/` after tests pass on main. The build uses the path `/sophieville/`. For a dedicated domain root, build with `npx vite build --mode pages --base=/ --outDir pages-dist`.
+For local testing, run `npm ci`, `npm run build:pages` and `npm run test:pages`. The deployment workflow publishes only `pages-dist/` after tests pass on main. The build uses the path `/rising-heroes/`. For a dedicated domain root, build with `npx vite build --mode pages --base=/ --outDir pages-dist`.
 
 ### Sync service deployment
 
-The Vercel project runs the Node function in `api/sync.js` with `ledger.js`, Luxon and @vercel/blob. Use a dedicated private Blob store with consistent reads and conditional writes. Configure SYNC_SETUP_SHA256 with the lowercase SHA-256 hex digest of a random activation code in the deployment environment or inject only that digest during the backend build. Keep the activation code outside source control. Use a separate project and credentials for any fork, update the allowed origin and device endpoint, and redeploy API changes separately from Pages.
+The Vercel project runs the Node function in `api/sync.js` with `ledger.js`, `heroes.js`, `guild.js`, Luxon and @vercel/blob. Use a dedicated private Blob store with consistent reads and conditional writes. Configure SYNC_SETUP_SHA256 with the lowercase SHA-256 hex digest of a random activation code in the deployment environment or inject only that digest during the backend build. Keep the activation code outside source control. Use a separate project and credentials for any fork, update the allowed origin and device endpoint, and redeploy API changes separately from Pages.
 
-For integration testing use only a test deployment with its own ledger path. Build Pages, then run `node tests/sync.mjs` with SOPHIEVILLE_TEST_CODE for that deployment. This test uses two browser contexts and waits for the real two-minute timer.
+For integration testing use only a test deployment with its own ledger path. Build Pages, then run `node tests/sync.mjs` with RH_TEST_CODE for that deployment. This test uses two browser contexts and waits for the real two-minute timer.
 
 ## Server edition
 
 The optional self-hosted server has its own database. These instructions apply only to that edition.
 
-On this PC, visit [Sophieville](http://127.0.0.1:4173). If the server is stopped, double-click **Start Sophieville.cmd** in this folder. Keep one server running. The local address works on this PC only.
+On this PC, visit [Rising Heroes](http://127.0.0.1:4173). If the server is stopped, double-click **Start Rising Heroes.cmd** in this folder. Keep one server running. The local address works on this PC only.
 
 ### Try a week in a minute
 
@@ -46,7 +62,7 @@ On this PC, visit [Sophieville](http://127.0.0.1:4173). If the server is stopped
 
 Choose **Practice → Start family setup** on the host computer. Select the family time zone, first payday and opening wallet. Today as payday adds $5 immediately. Future paydays occur at the start of the selected weekday in that time zone. Weekly tasks reset Monday. Saving lasts exactly 168 hours. The one-month enjoyment option uses 30 days.
 
-Choose one private parent password and store it safely. A parent uses it to sign in on each device for up to 90 days and separately unlock Parent HQ for up to 10 minutes. Sophie can use the signed-in device without knowing the password. Tap Exit before handing back the device. There is no email recovery. Setup is once per server and closes practice mode.
+Choose one private parent password and store it safely. A parent uses it to sign in on each device for up to 90 days and separately unlock Guild Masters for up to 10 minutes. Sophie can use the signed-in device without knowing the password. Tap Exit before handing back the device. There is no email recovery. Setup is once per server and closes practice mode.
 
 Parents hold the actual USD, fund allowance, missions and 10% weekly interest, and retain the 10% purchase tax. The app never transfers funds to or from an external bank. Purchases immediately debit the wallet. In Parents → Cash handoffs, mark the item price paid when you hand it over. This does not approve or charge the purchase again. Use wallet corrections to record adjustments with reasons. Check the budget periodically. $10 reinvested every week grows to roughly $1,420 after a year.
 

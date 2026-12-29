@@ -1,6 +1,6 @@
 self.addEventListener("push", (e) => {
   e.waitUntil(
-    self.registration.showNotification("Sophieville", {
+    self.registration.showNotification("Rising Heroes", {
       body: "Something new is waiting for you!",
       icon: new URL("icon.png", self.registration.scope).href,
     }),

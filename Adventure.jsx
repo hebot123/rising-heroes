@@ -56,8 +56,9 @@ export function RankSelect({ job }) {
       <select name="rank" defaultValue={job?.rank || "Bronze"}>
         {ranks.map((rank, i) => (
           <option key={rank} value={rank}>
-            {rank} · {["Quick", "Challenging", "Epic"][i]} ·{" "}
-            {missionStars({ rank })} stars
+            {rank} ·{" "}
+            {["Quick", "Challenging", "Epic", "Elite", "Major", "Ultimate"][i]}{" "}
+            · {missionStars({ rank })} stars
           </option>
         ))}
       </select>
@@ -71,14 +72,12 @@ export function Adventure({ s, open }) {
     <section className="atlas">
       <button
         className="passport"
-        onClick={() =>
-          open(s.profile ? "Explorer profile" : "Create my explorer")
-        }
+        onClick={() => open(s.profile ? "Hero profile" : "Create my hero")}
       >
         <span className="pal">{pals[s.profile?.avatar || 0]}</span>
         <span className="grow">
           <small>{s.profile ? "My profile" : "My adventure"}</small>
-          <b>{s.profile?.name || "Create my explorer"}</b>
+          <b>{s.profile?.name || "Create my hero"}</b>
         </span>
         <ChevronRight size={19} />
       </button>
@@ -115,9 +114,9 @@ export function Adventure({ s, open }) {
   );
 }
 export const adventureTitles = [
-  "Explorer profile",
-  "Create my explorer",
-  "Edit explorer",
+  "Hero profile",
+  "Create my hero",
+  "Edit hero",
   "Change rank",
   ...places.map((p) => p[1]),
 ];
@@ -163,12 +162,12 @@ export function AdventureModal({ s, send, open, title, item }) {
         </p>
         <small>
           Daily and weekly quests earn 1 star each. Bronze missions earn 3,
-          Silver 5 and Gold 8 after a parent checks them. Stars never cost
-          money.
+          Silver 5, Gold 8 and higher ranks up to 30 after a parent checks them.
+          Stars never cost money.
         </small>
       </div>
     );
-  if (title === "Explorer profile")
+  if (title === "Hero profile")
     return (
       <>
         <div className="story">
@@ -184,7 +183,7 @@ export function AdventureModal({ s, send, open, title, item }) {
               <p>{profile.dream}</p>
             </>
           )}
-          <button onClick={() => open("Edit explorer")}>
+          <button onClick={() => open("Edit hero")}>
             <Pencil size={17} /> Edit profile
           </button>
         </div>
@@ -225,7 +224,7 @@ export function AdventureModal({ s, send, open, title, item }) {
             avatar,
           },
           null,
-          "Explorer profile saved!",
+          "Hero profile saved!",
         );
       }}
     >

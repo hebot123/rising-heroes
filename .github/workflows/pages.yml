@@ -1,4 +1,4 @@
-name: Publish Sophieville
+name: Publish Rising Heroes
 on:
   push:
     branches: [main]

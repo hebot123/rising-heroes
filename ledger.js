@@ -1,8 +1,18 @@
 import { DateTime } from "luxon";
-export const ranks = ["Bronze", "Silver", "Gold"];
-export const missionStars = (j) => [3, 5, 8][ranks.indexOf(j.rank)] ?? 3;
+import { battle, traits, xp, kit, tiers } from "./heroes.js";
+export const ranks = [
+  "Bronze",
+  "Silver",
+  "Gold",
+  "Platinum",
+  "Diamond",
+  "Legendary",
+];
+export const missionStars = (j) =>
+  [3, 5, 8, 12, 20, 30][ranks.indexOf(j.rank)] ?? 3;
 export const stars = (s) =>
   (s.questStars || 0) +
+  (s.bonusStars || 0) +
   s.jobs.reduce((n, j) => n + (j.status === "paid" ? missionStars(j) : 0), 0);
 export const DAY = 86400000,
   WEEK = DAY * 7;
@@ -136,6 +146,8 @@ export const parentActions = [
   "removeTask",
   "addJob",
   "rankMission",
+  "difficulty",
+  "publish",
   "approve",
   "retry",
   "handoff",
@@ -167,6 +179,36 @@ export function act(s, a, now, parent = false) {
     });
   };
   switch (type) {
+    case "difficulty":
+      requireThat(Number.isInteger(a.tier) && tiers[a.tier]);
+      s.tier = a.tier;
+      break;
+    case "publish":
+      requireThat(s.profile, "Create a hero profile first.");
+      s.sharedProfile = a.share
+        ? { name: s.profile.name, avatar: s.profile.avatar, bio: s.profile.bio }
+        : null;
+      break;
+    case "startFight":
+    case "finishFight":
+      battle(s, a, now);
+      break;
+    case "equip": {
+      const { items, companions } = kit(s, stars(s));
+      requireThat(
+        items.includes(a.gear) &&
+          companions.includes(a.pet) &&
+          Array.isArray(a.showcase) &&
+          a.showcase.length <= 5 &&
+          a.showcase.every((x) => s.badges.includes(x)),
+        "Pick unlocked items and up to five badges.",
+      );
+      s.starter ??= a.pet;
+      s.pet = a.pet;
+      s.gear = a.gear;
+      s.showcase = a.showcase;
+      break;
+    }
     case "profile": {
       requireThat(Number.isInteger(a.avatar) && a.avatar >= 0 && a.avatar < 6);
       s.profile = {
@@ -181,6 +223,7 @@ export function act(s, a, now, parent = false) {
       const t = find(s.tasks);
       requireThat(!finished(s, t, now), "Already complete!");
       t.last = period(s, t, now);
+      xp(s, t.kind === "Study" ? traits[0] : traits[1]);
       s.questStars = (s.questStars || 0) + 1;
       if (s.tasks.every((t) => finished(s, t, now))) badge(s, "day");
       break;
@@ -212,6 +255,7 @@ export function act(s, a, now, parent = false) {
         name: label(a.name),
         details: label(a.details, 200),
         cents: amount(cents),
+        attr: traits.includes(a.attr) ? a.attr : traits[1],
         rank: a.rank ?? "Bronze",
         status: "open",
       });
@@ -235,6 +279,7 @@ export function act(s, a, now, parent = false) {
         notice(s, id, "Try again with " + j.name, "Today", now);
       }
       if (type === "approve") {
+        xp(s, j.attr, missionStars(j));
         j.status = "paid";
         post(s, "job-" + j.id, j.name, j.cents, now);
         badge(s, "job");
@@ -255,6 +300,7 @@ export function act(s, a, now, parent = false) {
       break;
     }
     case "deposit":
+      xp(s, traits[5]);
       post(s, id, "Saved for a week", -amount(cents), now);
       lock(cents);
       break;
@@ -328,7 +374,7 @@ export function act(s, a, now, parent = false) {
       if (a.later) b.due = now + DAY;
       else {
         requireThat(["Love it", "Sometimes", "I’m done"].includes(a.rating));
-        b.rating = a.rating;
+        xp(s,traits[5]);b.rating = a.rating;
         b.answered = now;
         if (a.actual) b.actual = label(a.actual);
       }

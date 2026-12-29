@@ -1,5 +1,5 @@
 {
-  "name": "sophieville",
+  "name": "rising-heroes",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -8,7 +8,7 @@
     "build": "vite build",
     "start": "node server.js",
     "test:browser": "node tests/browser.mjs",
-    "build:pages": "vite build --mode pages --base=/sophieville/ --outDir pages-dist",
+    "build:pages": "vite build --mode pages --base=/rising-heroes/ --outDir pages-dist",
     "test:pages": "node tests/pages.mjs"
   },
   "keywords": [],
