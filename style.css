@@ -1238,8 +1238,10 @@ summary {
   flex-wrap: wrap;
   gap: 8px;
 }
-.plain {
-  margin-top: 16px;
+.battle-actions {
+  margin-top: 20px;
+}
+.battle-actions .plain {
   background: transparent;
 }
 .Platinum {

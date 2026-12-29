@@ -216,6 +216,12 @@ function App() {
           alert: !meta.kept && p.now >= meta.added + 2 * DAY,
         });
       }
+      if (
+        (type === "startFight" || type === "finishFight") &&
+        payload?.s?.fight
+      ) {
+        sessionStorage.removeItem("rh.round." + payload.s.fight.id);
+      }
       admin.current = p.admin;
       offset.current = p.now - Date.now();
       set(p);
@@ -968,6 +974,25 @@ function App() {
       {modal && (
         <Modal title={title} close={close} key={title}>
           {warning}
+          {title === "Start over?" && (
+            <>
+              <p>
+                You'll go back to question 1 with a fresh round. Your answers
+                from the unfinished round will be cleared. You keep all your
+                stars and badges.
+              </p>
+              <div className="actions">
+                <button onClick={close}>Cancel</button>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => send(item, "Battle")}
+                >
+                  Start over
+                </button>
+              </div>
+            </>
+          )}
           {title === "Practice mode" && (
             <>
               <p>

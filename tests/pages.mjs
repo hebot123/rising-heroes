@@ -43,7 +43,23 @@ try {
   const p = await tab();
   await see(p, "Starlands");
   await click(p, /Boss arena/i);
+  await p.getByLabel("Show stopwatch").check();
   await click(p, "× 7");
+  await p.getByLabel("Answer", { exact: true }).fill("0");
+  await click(p, "Next");
+  await click(p, "Restart challenge");
+  await click(p, "Cancel");
+  await see(p, "Question 2 of 12");
+  await click(p, "Back to arena");
+  await click(p, "Restart challenge");
+  await click(p, "Start over");
+  await see(p, "Question 1 of 12");
+  await see(p, /Table 7 .*\d+s/);
+  await p.getByLabel("Answer", { exact: true }).fill("123");
+  await click(p, "Restart challenge");
+  await click(p, "Start over");
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await p.getByLabel("Answer", { exact: true }).inputValue(), "");
   for (let i = 0; i < 12; i++) {
     const question = await p.locator(".battle h3").innerText();
     const [x, y] = question.split(" × ").map(Number);
@@ -53,6 +69,12 @@ try {
   await click(p, "Reveal my result");
   await see(p, "Table 7");
   await see(p, "12 / 12 correct");
+  await click(p, "Try again");
+  await see(p, "Question 1 of 12");
+  await see(p, /Table 7 .*\d+s/);
+  await click(p, "Back to arena");
+  await click(p, "🏅 7");
+  await see(p, "Question 1 of 12");
   await click(p, "Back to camp");
   await click(p, "Practice");
   await click(p, "Skip 1 week");
@@ -76,8 +98,8 @@ try {
   await see(p, "Check your password.");
   await fill(p, "pass", password);
   await click(p, "Unlock");
-  await see(p,"Money stays private.");
-  await see(p,"Some progress is visible.");
+  await see(p, "Money stays private.");
+  await see(p, "Some progress is visible.");
   const download = p.waitForEvent("download");
   await click(p, "Download backup");
   const file = await (await download).path();

@@ -10,7 +10,7 @@ import {
   canFight,
 } from "./heroes";
 import { stars } from "./ledger";
-import { Shield, Swords, UsersRound } from "lucide-react";
+import { RotateCcw, Shield, Swords, UsersRound } from "lucide-react";
 const pals = ["🐰", "🦊", "🐼", "🐯", "🦉", "🐉"];
 export function Paths({ nav, s }) {
   const level = kit(s, stars(s)).level;
@@ -134,7 +134,40 @@ function Hero({ s, open, send }) {
     </div>
   );
 }
-function Fight({ s, send, nav, busy }) {
+function Replay({ s, g, send, open, busy, retry = false }) {
+  const round = retry ? s.result : s.fight;
+  const { kind, table, team } = round;
+  if (!canFight(s, kind, s.tier || 0)) return null;
+  if (
+    team &&
+    !g?.teams.some(
+      (t) =>
+        t.id === team &&
+        t.members.some((m) => m.id === g.id && m.status === "ready"),
+    )
+  )
+    return null;
+  const action = {
+    type: "startFight",
+    kind,
+    table,
+    team,
+    timed: retry ? round.seconds != null : round.timed,
+  };
+  return (
+    <button
+      disabled={busy}
+      onClick={() =>
+        s.fight ? open("Start over?", action) : send(action, "Battle")
+      }
+    >
+      <RotateCcw size={19} aria-hidden="true" />
+      {retry ? "Try again" : "Restart challenge"}
+    </button>
+  );
+}
+function Fight(props) {
+  const { s, send, nav, busy } = props;
   const f = s.fight,
     b = bosses[f.kind],
     store = "rh.round." + f.id;
@@ -240,13 +273,17 @@ function Fight({ s, send, nav, busy }) {
           Reveal my result
         </button>
       )}
-      <button className="plain" onClick={() => nav("Arena")}>
-        Back to arena
-      </button>
+      <div className="choices battle-actions">
+        <button className="plain" onClick={() => nav("Arena")}>
+          Back to arena
+        </button>
+        <Replay {...props} />
+      </div>
     </section>
   );
 }
-function Arena({ s, send, nav }) {
+function Arena(props) {
+  const { s, send, nav } = props;
   const [timed, time] = useState(false),
     tier = s.tier || 0;
   const start = (kind, table = 0) =>
@@ -270,14 +307,19 @@ function Arena({ s, send, nav }) {
           />
           Show stopwatch
         </label>
-        {s.fight && (
-          <button onClick={() => nav("Battle")}>
-            Resume {bosses[s.fight.kind][1]}
-          </button>
-        )}{" "}
-        {s.result && (
-          <button onClick={() => nav("Results")}>Last result</button>
-        )}
+        <div className="actions">
+          {s.fight && (
+            <>
+              <button className="primary" onClick={() => nav("Battle")}>
+                Resume {bosses[s.fight.kind][1]}
+              </button>
+              <Replay {...props} />
+            </>
+          )}
+          {s.result && (
+            <button onClick={() => nav("Results")}>Last result</button>
+          )}
+        </div>
       </section>
       <div className="bossGrid">
         {bosses.map(([icon, name, topic, badge, n, loot], i) => (
@@ -323,7 +365,8 @@ function Arena({ s, send, nav }) {
     </>
   );
 }
-function Results({ s, nav }) {
+function Results(props) {
+  const { s, nav } = props;
   const r = s.result;
   return (
     <section className="battle">
@@ -356,12 +399,15 @@ function Results({ s, nav }) {
           {r.earned ? " · +" + r.earned + " stars" : " · Already earned"}
         </p>
       )}
-      <button
-        className="primary"
-        onClick={() => nav(r.team ? "Guild" : "Arena")}
-      >
-        {r.team ? "Guild hall" : "Choose another battle"}
-      </button>
+      <div className="choices battle-actions">
+        <Replay {...props} retry />
+        <button
+          className="primary"
+          onClick={() => nav(r.team ? "Guild" : "Arena")}
+        >
+          {r.team ? "Guild hall" : "Choose another battle"}
+        </button>
+      </div>
       {s.review?.length > 0 && (
         <>
           <h3>Try these again</h3>
