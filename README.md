@@ -1,0 +1,64 @@
+# Sophieville
+
+[Open Sophieville on GitHub Pages](https://hebot123.github.io/sophieville/)
+
+## GitHub Pages edition
+
+Open the link in a regular browser tab, then choose **Practice → Start family setup**. Either create a town or tap **Restore from a backup** before creating a town. Use the same device and browser for daily use. If installing a Home Screen copy, open that copy before setup because it may have separate storage.
+
+- The Pages app runs entirely in your browser. Practice uses tab storage. The family ledger uses local browser storage. Allowance, interest, wish reminders and happiness check-ins catch up when you return. There is no live sync or push service on Pages.
+- **Parents → Download backup** saves your tasks and balances to a JSON file. Keep it private. Save a copy before clearing site data, changing browsers or switching domains. Browser storage can be lost. The parent password guards the interface and is not encryption. Other sites hosted on the same origin share its storage boundary. Use only trusted devices and a unique password.
+- To move from a PC running the server edition, use its Parent HQ backup button, transfer the file to the iPad and restore it there. Choose a password on the new device. Changes to either copy do not transfer automatically.
+- The public repository contains source code, sample records, tests and artwork. Do not commit ledger files, backups or credentials.
+
+For local testing, run `npm ci`, `npm run build:pages` and `npm run test:pages`. The deployment workflow publishes only `pages-dist/` after tests pass on main. The build uses the path `/sophieville/`. For a dedicated domain root, build with `npx vite build --mode pages --base=/ --outDir pages-dist`.
+
+## Server edition
+
+Use the server edition for access from multiple devices. The instructions below apply to that edition.
+
+On this PC, visit [Sophieville](http://127.0.0.1:4173). If the server is stopped, double-click **Start Sophieville.cmd** in this folder. Keep one server running. The local address works on this PC only.
+
+### Try a week in a minute
+
+1. Start in Practice. This sample town is separate from family money and resets on a server restart.
+2. Go to Wallet → Buy something. Enter NeeDoh, $10 and 1 week. Check that tax is $1 and the withdrawal is $11. Tap Buy it!
+3. Choose Practice → Skip 1 week. Tap the happiness question. Saving $11 instead would have made $12.10. Answering does not affect the wallet.
+4. Visit Bank and choose whether to collect or save again. Check the bell for messages.
+5. Try a bounty. Mark it complete, then open Parents to verify and pay. Practice has no parent password.
+
+### Start the real family ledger
+
+Choose **Practice → Start family setup** on the host computer. Select the family time zone, first payday and opening wallet. Today as payday adds $5 immediately. Future paydays occur at the start of the selected weekday in that time zone. Weekly tasks reset Monday. Saving lasts exactly 168 hours. The one-month enjoyment option uses 30 days.
+
+Choose one private parent password and store it safely. A parent uses it to sign in on each device for up to 90 days and separately unlock Parent HQ for up to 10 minutes. Sophie can use the signed-in device without knowing the password. Tap Exit before handing back the device. There is no email recovery. Setup is once per server and closes practice mode.
+
+Parents hold the actual USD, fund allowance, bounties and 10% weekly interest, and retain the 10% purchase tax. The app never transfers funds to or from an external bank. Purchases immediately debit the wallet. In Parents → Cash handoffs, mark the item price paid when you hand it over. This does not approve or charge the purchase again. Use wallet corrections to record adjustments with reasons. Check the budget periodically. $10 reinvested every week grows to roughly $1,420 after a year.
+
+### iPad installation
+
+The default server is private to the PC. Use a trusted HTTPS address that the iPad can reach. Keep the computer awake or run a single Node instance on an always-on private host with persistent storage. Use the same database for both devices.
+
+- For a private HTTPS reverse proxy, forward to 127.0.0.1:4173 and preserve the incoming Host header. Complete family setup locally first. Restrict access to family devices.
+- Alternatively supply TLS_CERT and TLS_KEY as paths to a trusted certificate chain and private key outside the public and dist directories. Set HOST to the private network address and PORT to the desired port. Use the hostname covered by the certificate in Safari. If setting up remotely, first set SETUP_CODE to a long random value on the server. Remove it after setup.
+- To enable system alerts, set PUSH_CONTACT to a real contact URI such as mailto:parent@example.org before starting the server. Replace the example address. Outbound HTTPS to the push service must work. Keys are stored with the ledger. Without this setting, use the in-app inbox.
+- In Safari on iPadOS 16.4 or later, open the HTTPS site, use Share → Add to Home Screen, then launch from that icon. A parent signs in with the parent password. Open the bell and tap Enable notifications, then allow alerts. Lock-screen messages are generic. See [WebKit's installation and permission notes](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
+- On a physical iPad check both orientations, notification permission allowed and denied, and a reminder with the app closed. Verify the wallet matches on both devices. These device tests are still pending.
+
+Changes require a connection. The server checks every 30 seconds and on requests. After an outage, reopen or refresh to catch up. If a payment seems interrupted, check history before submitting again.
+
+### Maintenance
+
+Use Node 22.16 or a compatible newer Node version. In PowerShell run the following in the project directory to rebuild from source.
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd test
+npm.cmd run test:browser
+npm.cmd start
+```
+
+The browser suite uses installed Chrome and a separate test database under work. The application uses React, Vite, Express and Node's built-in SQLite module. Node 22 may print an experimental SQLite warning.
+
+Back up the entire private data directory with the server stopped, including any SQLite sidecar files. Protect backups like passwords. Restore with the server stopped. The database includes purchase history, active sessions and push keys. Never serve the project directory as static files. Only dist contains public assets. DATA_DIR overrides the storage directory. Keep the server process working directory at the project root.

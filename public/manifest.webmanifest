@@ -1,0 +1,12 @@
+{
+  "name": "Sophieville",
+  "short_name": "Sophieville",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#fffbf6",
+  "background_color": "#fffbf6",
+  "icons": [
+    { "src": "./icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
