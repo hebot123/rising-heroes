@@ -43,6 +43,7 @@ async function fit() {
   );
 }
 async function solveRounds() {
+  await p.locator(".wild-puzzle").waitFor();
   let r = (await town()).wild.round;
   while (r) {
     const item = puzzle(r);
