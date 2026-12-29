@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { requireThat as check, stars, act, DAY } from "./ledger.js";
 import { award, kit, traits, bosses, levels, pets, tiers } from "./heroes.js";
+import { games, lands } from "./puzzles.js";
+const groupName = (i) => (i >= 8 ? games[i - 8][0] : bosses[i][1]);
 const uid = () => randomBytes(9).toString("hex");
 export const presets = [
   "🌟 Amazing work!",
@@ -44,7 +46,7 @@ export function guild(root) {
       avatar: p?.avatar ?? 0,
       level: levels[k.level - 1],
       gear: k.items.includes(s.gear) ? s.gear : "",
-      pet: pets.includes(s.pet) ? s.pet : "",
+      pet: pets.includes(s.pet) || s.pet === "🦦 Marsh otter" ? s.pet : "",
       badges: (s.showcase || [])
         .filter(
           (k) =>
@@ -59,6 +61,10 @@ export function guild(root) {
               "Diamond Dragon",
             ].includes(k) ||
             /^Table ([1-9]|1[0-2])$/.test(k) ||
+            lands.some((l) => k === l[4]) ||
+            games.some(
+              (g) => k === g[0] + " Ace" || k === "Guild victory · " + g[0],
+            ) ||
             bosses.some(
               (b) =>
                 tiers.some((t) => k === b[3] + " · " + t) ||
@@ -146,7 +152,7 @@ export function guild(root) {
         const town = get(m.id).s;
         const key =
           t.boss !== null
-            ? "Guild victory · " + bosses[t.boss][1]
+            ? "Guild victory · " + groupName(t.boss)
             : "Team spirit";
         if (!award(town, key, 5, traits[2])) {
           town.bonusStars = (town.bonusStars || 0) + 5;
@@ -222,14 +228,15 @@ export function guild(root) {
         check(
           boss === null
             ? Number.isInteger(a.activity) && activities[a.activity]
-            : Number.isInteger(boss) && bosses[boss] && boss < 7,
+            : Number.isInteger(boss) &&
+                ((bosses[boss] && boss < 7) || games[boss - 8]),
         );
         if (boss === null) admin();
         g.teams.push({
           id: uid(),
           owner: id,
           boss,
-          title: boss === null ? activities[a.activity] : bosses[boss][1],
+          title: boss === null ? activities[a.activity] : groupName(boss),
           members: ids.map((i) => ({
             id: i,
             status: i === id && boss !== null ? "ready" : "invited",
@@ -291,6 +298,15 @@ export function guild(root) {
         break;
       }
       default: {
+        if (a.type === "wildStart" && a.team) {
+          const t = team(a.team);
+          check(
+            Number.isInteger(a.game) &&
+              t.boss === 8 + a.game &&
+              ready(t) &&
+              t.members.find((m) => m.id === id).status === "ready",
+          );
+        }
         if (a.type === "startFight" && a.team) {
           const t = team(a.team);
           check(
@@ -301,7 +317,21 @@ export function guild(root) {
           );
         }
         const battle = a.type === "finishFight" && s.fight?.team;
+        const wildTeam = a.type === "wildAnswer" && s.wild?.round?.team;
+        if (wildTeam) team(wildTeam);
         act(s, a, now, parent);
+        if (wildTeam && !s.wild.round) {
+          const t = team(wildTeam),
+            m = t.members.find((m) => m.id === id);
+          check(
+            m.status === "ready" &&
+              ready(t) &&
+              t.boss === 8 + s.wild.result.game,
+          );
+          m.status = "done";
+          complete(t);
+          t.members.forEach((x) => touch(x.id));
+        }
         if (battle && s.result.won) {
           const t = team(battle),
             m = t.members.find((m) => m.id === id);

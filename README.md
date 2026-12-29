@@ -23,6 +23,17 @@ The trails practice selected U.S. Common Core skills. Passing scores are game ru
 
 Include `grade3.js` when deploying the sync service. The ledger saves checkpoints in `grove3` by mode and trail. Use independent progress and badge keys for future grade maps.
 
+### Thinking Wilds
+
+Open **Thinking Wilds** from Today. The seven islands cover patterns, evaluating evidence, logic, planning, memory, programming and trade-offs. Each has five levels and a guardian badge. Seven badges open the Oracle’s Temple. Wilds progress is independent of the grade map.
+
+- **Daily puzzle** awards two stars once per family date. **Game room** offers eight replayable three-round games. Game currency is pretend.
+- Solo puzzles adjust the next difficulty after a first-try solve or multiple misses. Each completed puzzle saves progress. A reset clears the current selection. A restart replaces the active round after confirmation.
+- **Guild hall** lets approved friends pick the same game. Each plays their part independently. All get the team reward once everyone finishes.
+- **Guild Masters** shows family-only first-try counts and recent trends. The report includes Wilds games and puzzles. It does not measure grade-level proficiency.
+
+Include `wild.js` and `puzzles.js` in the sync service deployment. Run `npm run build:pages` then `node tests/wild-browser.mjs` for browser coverage. Original visual problems use diagrams and multi-step reasoning inspired by [Think Academy’s Grade 3 overview](https://www.thethinkacademy.com/blog/think-academy-2026-spring-grade-3-math-course-introduction/).
+
 ### Playing with friends on the synced website
 
 1. In Guild Masters, create a single-use invitation and give it privately to another parent. It expires after 48 hours. This circle supports up to 16 families.

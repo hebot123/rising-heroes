@@ -102,6 +102,7 @@ export function kit(s, total) {
   const level = thresholds.filter((t) => total >= t).length;
   const items = [
     ...gear.slice(0, level),
+    ...(s.badges.includes("Wilds Champion") ? ["🔱 Oracle crown"] : []),
     ...bosses
       .filter((b) => s.badges.some((x) => x.startsWith(b[3] + " ·")))
       .map((b) => b[5]),
@@ -109,6 +110,7 @@ export function kit(s, total) {
   const companions = pets.filter(
     (p, i) => p === s.starter || i < level || !s.starter,
   );
+  if (s.badges.includes("Memory Keeper")) companions.push("🦦 Marsh otter");
   return { level, items, companions };
 }
 export const badgeName = (k) =>

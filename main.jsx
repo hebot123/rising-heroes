@@ -502,9 +502,17 @@ function App() {
       </header>
       <main className="wrap">
         {!modal && warning}
-        {["Hero", "Arena", "Battle", "Results", "Guild"].includes(page) ? (
+        {[
+          "Hero",
+          "Arena",
+          "Battle",
+          "Results",
+          "Guild",
+          "Wilds",
+          "WildPlay",
+        ].includes(page) ? (
           <Starlands
-            {...{ page, s, nav, send, open, busy }}
+            {...{ page, s, nav, send, open, busy, now }}
             g={payload.guild}
           />
         ) : page === "Today" ? (
@@ -974,6 +982,24 @@ function App() {
       {modal && (
         <Modal title={title} close={close} key={title}>
           {warning}
+          {title === "Start a new expedition?" && (
+            <>
+              <p>
+                This will replace your unfinished Wilds round. You keep all
+                completed levels, stars and badges.
+              </p>
+              <div className="actions">
+                <button onClick={close}>Cancel</button>
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => send(item, "WildPlay")}
+                >
+                  Start expedition
+                </button>
+              </div>
+            </>
+          )}
           {title === "Start over?" && (
             <>
               <p>

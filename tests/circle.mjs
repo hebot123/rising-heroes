@@ -92,3 +92,32 @@ for (const [f, w] of [
 console.log(
   "Independent family accounts, approval, isolated balances, server-scored team boss and badges passed.",
 );
+const { puzzle } = await import("../puzzles.js");
+await a("state");
+const mission = (await a("formTeam", { friends: [other], boss: 8 })).guild
+  .teams[0].id;
+await b("state");
+await b("acceptTeam", { target: mission });
+for (const f of [a, b]) {
+  await f("state");
+  let round = (await f("wildStart", { game: 0, team: mission })).s.wild.round;
+  while (round) {
+    round = (
+      await f("wildAnswer", {
+        target: round.id,
+        step: round.step,
+        values: puzzle(round).answer,
+      })
+    ).s.wild.round;
+  }
+}
+for (const [f, wallet] of [
+  [a, 1234],
+  [b, 3000],
+]) {
+  const p = await f("state");
+  assert.equal(p.s.wallet, wallet);
+  assert.ok(p.s.badges.includes("Guild victory · Bridge Builder"));
+  assert.ok(!JSON.stringify(p.guild).includes("stats"));
+}
+console.log("Wilds team game and wallet isolation passed.");

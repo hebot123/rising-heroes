@@ -116,7 +116,7 @@ try {
     await click(p, name);
     const boss = name.source === "Multiplicus";
     for (let i = 0; i < (boss ? 20 : 5); i++) {
-      const q = await p.locator(".battle h3").innerText();
+      const q = await p.locator(".battle h3").getAttribute("data-question");
       const answer = q.includes("bikes")
         ? 2 * Number(q.split(" ")[2])
         : q
@@ -157,7 +157,9 @@ try {
   await p.getByRole("dialog").waitFor({ state: "hidden" });
   assert.equal(await p.getByLabel("Answer", { exact: true }).inputValue(), "");
   for (let i = 0; i < 12; i++) {
-    const question = await p.locator(".battle h3").innerText();
+    const question = await p
+      .locator(".battle h3")
+      .getAttribute("data-question");
     const [x, y] = question.split(" × ").map(Number);
     await p.getByLabel("Answer", { exact: true }).fill(String(x * y));
     await click(p, "Next");

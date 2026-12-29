@@ -1,3 +1,4 @@
+import { MathScene } from "./MathScene";
 import React, { useState, useEffect } from "react";
 import {
   bosses,
@@ -12,6 +13,9 @@ import {
   progress,
   passMark,
 } from "./heroes";
+import { Wilds, WildReport } from "./Wilds";
+import { games } from "./puzzles";
+import { Compass } from "lucide-react";
 import { stars } from "./ledger";
 import { trails } from "./grade3";
 import {
@@ -35,6 +39,9 @@ export function Paths({ nav, s }) {
       </button>
       <button onClick={() => nav("Arena")}>
         <Trees /> Guardian Grove
+      </button>
+      <button className="wild-link" onClick={() => nav("Wilds")}>
+        <Compass /> Thinking Wilds
       </button>
       <button onClick={() => nav("Guild")}>
         <UsersRound /> Guild hall
@@ -298,7 +305,7 @@ function Fight(props) {
           {q.q.includes("\n\n") && (
             <p className="passage">{q.q.split("\n\n")[0]}</p>
           )}
-          <h3>{q.q.split("\n\n").at(-1)}</h3>
+          <MathScene key={answers.length} question={q.q} />
           <FractionPicture question={q.q} />
           {q.options ? (
             <div className="choices">
@@ -681,6 +688,8 @@ export function Starlands(props) {
           {
             {
               Arena: "Guardian Grove",
+              Wilds: "Thinking Wilds",
+              WildPlay: "Thinking Wilds",
               Hero: "My hero",
               Guild: "Guild hall",
               Battle: s.fight?.stage
@@ -692,7 +701,9 @@ export function Starlands(props) {
         </h1>
         <button onClick={() => nav("Today")}>Back to camp</button>
       </div>
-      {page === "Hero" ? (
+      {page === "Wilds" || page === "WildPlay" ? (
+        <Wilds {...props} />
+      ) : page === "Hero" ? (
         <Hero {...props} />
       ) : page === "Guild" ? (
         <Guild {...props} />
@@ -795,6 +806,7 @@ export function Guild({ s, g, send, manage = false }) {
           )}
         </section>
       )}
+      {manage && <WildReport s={s} />}
       {!g ? (
         <section>
           <h2>Gather your team</h2>
@@ -935,7 +947,9 @@ export function Guild({ s, g, send, manage = false }) {
                     "formTeam",
                     {
                       friends: f.getAll("friends"),
-                      [manage ? "activity" : "boss"]: Number(f.get("choice")),
+                      [manage ? "activity" : "boss"]:
+                        Number(f.get("choice")) +
+                        (!manage && Number(f.get("choice")) >= 7 ? 1 : 0),
                     },
                     "Team invited!",
                   );
@@ -950,7 +964,10 @@ export function Guild({ s, g, send, manage = false }) {
                 <select name="choice" aria-label="Challenge">
                   {(manage
                     ? g.activities
-                    : bosses.slice(0, 7).map((b) => b[1])
+                    : [
+                        ...bosses.slice(0, 7).map((b) => b[1]),
+                        ...games.map(([name]) => "Game · " + name),
+                      ]
                   ).map((x, i) => (
                     <option value={i} key={i}>
                       {x}
@@ -1015,7 +1032,31 @@ export function Guild({ s, g, send, manage = false }) {
                     )}
                     {ready &&
                       me.status === "ready" &&
-                      (t.boss === null ? (
+                      (t.boss >= 8 ? (
+                        <button
+                          onClick={() => {
+                            const action = {
+                              type: "wildStart",
+                              team: target,
+                              game: t.boss - 8,
+                            };
+                            if (s.wild?.round?.team === target) {
+                              send({ type: "state" }, "WildPlay");
+                              return;
+                            }
+                            if (s.wild?.round) {
+                              if (
+                                window.confirm(
+                                  "Replace your unfinished Thinking Wilds round? Completed levels are safe.",
+                                )
+                              )
+                                send(action, "WildPlay");
+                            } else send(action, "WildPlay");
+                          }}
+                        >
+                          Play together · 3 rounds
+                        </button>
+                      ) : t.boss === null ? (
                         <button onClick={() => run("submitTeam", { target })}>
                           I did my part
                         </button>

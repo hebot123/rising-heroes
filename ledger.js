@@ -1,3 +1,4 @@
+import { expedition } from "./wild.js";
 import { DateTime } from "luxon";
 import { battle, traits, xp, kit, tiers } from "./heroes.js";
 export const ranks = [
@@ -179,6 +180,10 @@ export function act(s, a, now, parent = false) {
     });
   };
   switch (type) {
+    case "wildStart":
+    case "wildAnswer":
+      expedition(s, a, dateKey(s, now));
+      break;
     case "difficulty":
       requireThat(Number.isInteger(a.tier) && tiers[a.tier]);
       s.tier = a.tier;
@@ -374,7 +379,8 @@ export function act(s, a, now, parent = false) {
       if (a.later) b.due = now + DAY;
       else {
         requireThat(["Love it", "Sometimes", "I’m done"].includes(a.rating));
-        xp(s,traits[5]);b.rating = a.rating;
+        xp(s, traits[5]);
+        b.rating = a.rating;
         b.answered = now;
         if (a.actual) b.actual = label(a.actual);
       }
