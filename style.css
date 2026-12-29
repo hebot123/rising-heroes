@@ -1286,3 +1286,20 @@ summary {
     font-size: 5.8vw;
   }
 }
+
+.friend-privacy {
+  background: #f5f2ff;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 16px 0;
+  line-height: 1.45;
+}
+.friend-privacy h3 {
+  margin: 0;
+}
+.friend-privacy p {
+  margin: 10px 0 0;
+}
+.friend-privacy strong {
+  color: #533798;
+}

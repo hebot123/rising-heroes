@@ -410,6 +410,29 @@ export function Starlands(props) {
     </>
   );
 }
+export function FriendPrivacy() {
+  return (
+    <div className="friend-privacy">
+      <h3>What can friends see?</h3>
+      <p>
+        <strong>Money stays private.</strong> Friends and their parents can't
+        see wallet or bank balances, allowance, mission pay, purchases or the
+        wish list.
+      </p>
+      <p>
+        <strong>Some progress is visible.</strong> Once both parents agree,
+        friends see the hero's level, chosen badges, pet and gear. Teammates see
+        who has finished their part. Individual scores, answers, daily chores
+        and journal entries stay private.
+      </p>
+      <p>
+        <strong>You choose the profile.</strong> Friends see a generic hero
+        until you approve a nickname, avatar and bio. Hiding those details keeps
+        progress visible. Remove a friend to stop sharing with them.
+      </p>
+    </div>
+  );
+}
 export function Guild({ s, g, send, manage = false }) {
   const run = (type, data = {}, msg) => send({ type, ...data }, null, msg);
   return (
@@ -432,21 +455,40 @@ export function Guild({ s, g, send, manage = false }) {
               ))}
             </select>
           </label>
+          <FriendPrivacy />
           {g && s.profile && (
             <>
               <p>
-                Review before sharing · {s.profile.name} — {s.profile.bio}
+                <strong>Current friend view</strong>
+                <br />
+                {s.sharedProfile ? (
+                  <>
+                    {pals[s.sharedProfile.avatar]} {s.sharedProfile.name} ·{" "}
+                    {s.sharedProfile.bio}
+                  </>
+                ) : (
+                  "Generic hero"
+                )}
+              </p>
+              <p>
+                <strong>Review before sharing</strong>
+                <br />
+                {pals[s.profile.avatar]} {s.profile.name} · {s.profile.bio}
+              </p>
+              <p>
+                Use a nickname and leave out school names and contact details.
+                Edits need your approval before friends see them.
               </p>
               <button
                 onClick={() =>
                   run("publish", { share: true }, "Profile approved")
                 }
               >
-                Approve friend profile
+                Share these details with friends
               </button>{" "}
               {s.sharedProfile && (
                 <button onClick={() => run("publish", { share: false })}>
-                  Hide profile
+                  Hide nickname, avatar and bio
                 </button>
               )}
             </>
@@ -470,10 +512,26 @@ export function Guild({ s, g, send, manage = false }) {
             {manage && (
               <>
                 <p>
-                  Invite a parent you know. A new family uses this code when
-                  connecting their own town. Codes work once and expire after 48
-                  hours.
+                  Your family ID identifies your account. To add a friend, send
+                  an invitation code. Never share your password.
                 </p>
+                <ol>
+                  <li>
+                    Create a single-use code and send it privately to the other
+                    parent. It expires in 48 hours.
+                  </li>
+                  <li>
+                    They set up their own family and choose{" "}
+                    <b>Use friend invitation</b> in Guild Masters. If already
+                    synced, they enter the code below on their device.
+                  </li>
+                  <li>
+                    Check the family ID on the request with the other parent,
+                    then choose <b>Approve</b>. Progress becomes visible
+                    immediately.
+                  </li>
+                </ol>
+                <p>Both families keep separate accounts.</p>
                 <button onClick={() => run("invite")}>Create invitation</button>
                 {g.code && (
                   <p>
@@ -491,7 +549,7 @@ export function Guild({ s, g, send, manage = false }) {
                   }}
                 >
                   <label>
-                    Another family’s invitation
+                    Received a code? Enter it here
                     <input name="code" required />
                   </label>
                   <button>Request friendship</button>
@@ -501,7 +559,7 @@ export function Guild({ s, g, send, manage = false }) {
                     <div className="grow">
                       {x.other} ·{" "}
                       {x.owner
-                        ? "Confirm their family ID first"
+                        ? "Confirm this family ID before sharing progress"
                         : "Waiting for approval"}
                     </div>
                     {x.owner && (

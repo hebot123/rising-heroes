@@ -55,7 +55,7 @@ import {
 } from "./ledger";
 
 import { deviceRequest, downloadBackup, syncActive } from "./device.js";
-import { Paths, Starlands, Guild } from "./Starlands";
+import { Paths, Starlands, Guild, FriendPrivacy } from "./Starlands";
 import { traits } from "./heroes";
 const onDevice = import.meta.env.MODE === "pages";
 const base = import.meta.env.BASE_URL;
@@ -1099,10 +1099,11 @@ function App() {
                 {title === "Use friend invitation" ? (
                   <>
                     <p>
-                      Connect your own family using the other parent’s
-                      invitation. Only approved profiles and team progress are
-                      shared. Your ledger stays separate.
+                      Enter the invitation code and your own parent password.
+                      The other parent will see your family ID to approve the
+                      request. Each family keeps its own account.
                     </p>
+                    <FriendPrivacy />
                     <Field name="code" title="Friend invitation code" />
                   </>
                 ) : title === "Enable automatic sync" ? (
@@ -1122,9 +1123,10 @@ function App() {
                       required={false}
                     />
                     <p>
-                      Enter the parent password for your shared town. This
-                      device will use the shared balances. Local records stay
-                      separate and won’t be merged.
+                      Only use this for your own family. To add a friend, choose
+                      Use friend invitation in Guild Masters. This device will
+                      use the shared balances. Local records stay separate and
+                      won’t be merged.
                     </p>
                   </>
                 )}

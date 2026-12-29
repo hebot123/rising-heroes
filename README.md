@@ -11,7 +11,7 @@ Each family has one hero and a separate wallet. My hero lets a child write a bio
 1. In Guild Masters, create a single-use invitation and give it privately to another parent. It expires after 48 hours. This circle supports up to 16 families.
 2. The other parent sets up their own local family on a separate device or browser profile. In Guild Masters they choose **Use friend invitation** and enter the code and their own password. Already synced families can enter the code directly in Guild Masters.
 3. Keep the family ID shown in Guild hall for signing in on another device. Confirm the ID with the inviting parent, who approves the connection in Guild Masters.
-4. Review and approve the nickname, avatar and bio before sharing. Edits need fresh approval. Friends see level, displayed badges, pet and gear. Dreams, balances and diary entries stay private. Messages are preset cheers.
+4. Choose **Share these details with friends** to approve the nickname, avatar and bio. Edits need fresh approval. As soon as both parents approve the connection, friends see level, displayed badges, pet and gear. Teammates see contribution status. Hiding profile details leaves this progress visible. Remove the friendship to stop sharing. Dreams, balances, earnings, purchases, wish lists, individual scores and diary entries stay private. Messages are preset cheers.
 5. Choose two to six mutually approved friends including yourself. Each hero needs 8 of 10 correct in a team battle. For shared real-world missions, each parent verifies and can reward only their own child.
 
 ### Moving from Sophieville

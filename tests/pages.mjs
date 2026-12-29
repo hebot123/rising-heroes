@@ -76,6 +76,8 @@ try {
   await see(p, "Check your password.");
   await fill(p, "pass", password);
   await click(p, "Unlock");
+  await see(p,"Money stays private.");
+  await see(p,"Some progress is visible.");
   const download = p.waitForEvent("download");
   await click(p, "Download backup");
   const file = await (await download).path();
