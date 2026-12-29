@@ -1414,30 +1414,33 @@ button.grove-pin {
   font-size: 64px;
   filter: drop-shadow(0 4px 4px #25152277);
 }
-.stops {
+.trail-stops {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
-.stops button {
+.trail-stops button {
   text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
   padding: 12px;
   gap: 14px;
   justify-content: start;
   line-height: 1.25;
 }
-.stops button > :last-child {
+.trail-stops button > :last-child {
   margin-left: auto;
 }
-.stops b,
-.stops small {
+.trail-stops b,
+.trail-stops small {
   display: block;
   color: inherit;
 }
-.stops small {
+.trail-stops small {
   margin-top: 3px;
   font-size: 14px;
 }
-.stops .marker {
+.trail-stops .marker {
   flex: none;
   display: grid;
   place-items: center;
@@ -1448,16 +1451,16 @@ button.grove-pin {
   height: 44px;
   font-size: 23px;
 }
-.stops .next-stop {
+.trail-stops .next-stop {
   background: #6541b3;
   color: white;
   box-shadow: 0 3px 0 #422685;
 }
-.stops .done {
+.trail-stops .done {
   background: #e2f7ed;
   color: #196651;
 }
-.stops .locked {
+.trail-stops .locked {
   opacity: 1;
   background: #f2f2f7;
   color: #69677e;

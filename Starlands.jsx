@@ -523,7 +523,7 @@ function Arena(props) {
             ? "Your seven badges opened this path. Answer questions from every trail to protect the grove."
             : "Get 4 of 5 right at each stop to earn a star and open the next one."}
         </p>
-        <div className="stops">
+        <div className="trail-stops">
           {[...lessons, guardian].map((title, i) => {
             const boss = i === lessons.length,
               done = final ? n === 5 : i < n,

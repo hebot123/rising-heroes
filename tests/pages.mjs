@@ -51,6 +51,59 @@ try {
     await p.screenshot({ path: "work/phone.png" });
     await p.setViewportSize({ width: 820, height: 1024 });
   }
+  async function checkTrails(tab, indices) {
+    for (const index of indices) {
+      await tab.locator(".grove-pin").nth(index).click();
+      const rows = tab.locator(".trail-stops button");
+      await rows.first().waitFor();
+      assert.equal(await rows.count(), index === 7 ? 1 : 5);
+      for (const width of [375, 820, 1200]) {
+        await tab.setViewportSize({ width, height: 1024 });
+        const fits = await rows.evaluateAll((list) =>
+          list.every((row) => {
+            const box = row.getBoundingClientRect();
+            const [circle, text, icon] = [...row.children].map((el) =>
+              el.getBoundingClientRect(),
+            );
+            return (
+              box.width >= row.parentElement.clientWidth - 1 &&
+              box.right <= innerWidth &&
+              circle.right <= text.left &&
+              text.right <= icon.left &&
+              text.bottom <= box.bottom &&
+              row.scrollWidth <= row.clientWidth + 1
+            );
+          }),
+        );
+        assert.ok(fits, "Overlapping trail " + index + " at " + width);
+        if (process.env.MAP_SCREEN && index === 0 && width === 820)
+          await tab.screenshot({ path: "work/wolfwood.png" });
+      }
+      await click(tab, "Forest map");
+    }
+    await tab.setViewportSize({ width: 820, height: 1024 });
+  }
+  await checkTrails(p, [0, 1, 2, 3, 4, 5, 6]);
+  const completed = await tab();
+  await see(completed, "Starlands");
+  await completed.evaluate(() => {
+    const key = "rising-heroes.practice.v1";
+    const data = JSON.parse(sessionStorage.getItem(key));
+    data.town.badges = [
+      "Number Scout",
+      "Dragon Slayer",
+      "Division Master",
+      "Word Wizard",
+      "Fraction Hero",
+      "Master Reader",
+      "Financial Wizard",
+    ].map((s) => s + " · Apprentice");
+    sessionStorage.setItem(key, JSON.stringify(data));
+  });
+  await completed.reload();
+  await click(completed, /Guardian Grove/i);
+  await checkTrails(completed, [7]);
+  await completed.close();
   await click(p, /Dragon Ridge/);
   assert.ok(await p.getByRole("button", { name: /Multiplicus/ }).isDisabled());
   for (const name of [
