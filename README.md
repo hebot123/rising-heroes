@@ -6,6 +6,23 @@
 
 Each family has one hero and a separate wallet. My hero lets a child write a bio, choose a companion and display earned badges. Guild Masters sets the difficulty. Solo boss battles need 18 of 20 correct, or 11 of 12 for a single times table. The last boss unlocks after the other seven at the same difficulty. Bosses award stars, badges and gear only.
 
+### Guardian Grove · Grade 3
+
+Answer four of five correctly at each of four stops to reach a guardian. Each new stop earns a star. Seven guardian badges in one mode reveal the Shadow Dragon. Earlier solo wins count as cleared trails. Team battles are separate. Times tables through 12 are optional. No battle affects a wallet.
+
+The trails practice selected U.S. Common Core skills. Passing scores are game rules. This map does not measure overall grade-level proficiency.
+
+| Trail | Practice | Reference |
+| --- | --- | --- |
+| Wolfwood Trail | Rounding, sums and differences within 1,000, two-step stories | [3.NBT](https://www.thecorestandards.org/Math/Content/3/NBT/) and 3.OA.8 |
+| Dragon Ridge and Crystal River | Multiplication and division within 100, missing factors | [3.OA](https://www.thecorestandards.org/Math/Content/3/OA/) |
+| Stone Mountain | Equal parts, number lines, equivalent fractions and comparisons | [3.NF](https://www.thecorestandards.org/Math/Content/3/NF/) |
+| Whispering Woods | Plurals, verbs, word parts and spelling | [L.3](https://www.thecorestandards.org/ELA-Literacy/L/3/) |
+| Ancient Library | Details, sequence, vocabulary and main ideas | [RL.3](https://www.thecorestandards.org/ELA-Literacy/RL/3/) and [RI.3](https://www.thecorestandards.org/ELA-Literacy/RI/3/) |
+| Golden Valley | Making change as enrichment, elapsed time, area and perimeter | [3.MD](https://www.thecorestandards.org/Math/Content/3/MD/) |
+
+Include `grade3.js` when deploying the sync service. The ledger saves checkpoints in `grove3` by mode and trail. Use independent progress and badge keys for future grade maps.
+
 ### Playing with friends on the synced website
 
 1. In Guild Masters, create a single-use invitation and give it privately to another parent. It expires after 48 hours. This circle supports up to 16 families.

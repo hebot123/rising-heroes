@@ -51,6 +51,23 @@ const friend = (await b("state")).guild.friends[0];
 assert.equal(friend.bio, "Test bio");
 assert.ok(!("wallet" in friend));
 await b("state", { familyId: "home" }, 401);
+const solve = (c) =>
+  c.q.includes("bikes")
+    ? Number(c.q.split(" ")[2]) * 2
+    : c.q
+        .split(" × ")
+        .map(Number)
+        .reduce((x, y) => x * y);
+await a("startFight", { kind: 1 }, 400);
+const part = (await a("startFight", { kind: 1, stage: 1 })).s.fight;
+assert.equal(part.cards.length, 5);
+assert.ok(!part.cards[0].a);
+const pass = (
+  await a("finishFight", { target: part.id, answers: part.cards.map(solve) })
+).s;
+assert.equal(pass.grove3["0-1"], 1);
+assert.equal(pass.wallet, 1234);
+assert.equal((await b("state")).s.grove3, undefined);
 const team = (await a("formTeam", { friends: [other], boss: 1 })).guild.teams[0]
   .id;
 await b("state");
@@ -60,12 +77,7 @@ for (const f of [a, b]) {
   const fight = (await f("startFight", { kind: 1, team })).s.fight;
   assert.equal(fight.cards.length, 10);
   assert.ok(!fight.cards[0].a);
-  const answers = fight.cards.map((c) =>
-    c.q
-      .split(" × ")
-      .map(Number)
-      .reduce((x, y) => x * y),
-  );
+  const answers = fight.cards.map(solve);
   await f("finishFight", { target: fight.id, answers });
 }
 for (const [f, w] of [

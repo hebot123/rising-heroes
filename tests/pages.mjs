@@ -42,7 +42,50 @@ try {
   const fill = (p, name, val) => p.locator('[name="' + name + '"]').fill(val);
   const p = await tab();
   await see(p, "Starlands");
-  await click(p, /Boss arena/i);
+  await click(p, /Guardian Grove/i);
+  assert.equal(await p.locator(".grove-pin").count(), 8);
+  assert.ok(await p.getByRole("button", { name: /Hidden path/ }).isDisabled());
+  if (process.env.MAP_SCREEN) {
+    await p.screenshot({ path: "work/forest.png" });
+    await p.setViewportSize({ width: 375, height: 820 });
+    await p.screenshot({ path: "work/phone.png" });
+    await p.setViewportSize({ width: 820, height: 1024 });
+  }
+  await click(p, /Dragon Ridge/);
+  assert.ok(await p.getByRole("button", { name: /Multiplicus/ }).isDisabled());
+  for (const name of [
+    /Groups of 2/,
+    /Threes and fours/,
+    /Sixes and sevens/,
+    /Eights and nines/,
+    /Multiplicus/,
+  ]) {
+    await click(p, name);
+    const boss = name.source === "Multiplicus";
+    for (let i = 0; i < (boss ? 20 : 5); i++) {
+      const q = await p.locator(".battle h3").innerText();
+      const answer = q.includes("bikes")
+        ? 2 * Number(q.split(" ")[2])
+        : q
+            .split(" × ")
+            .map(Number)
+            .reduce((x, y) => x * y);
+      assert.ok(answer <= 100);
+      await p.getByLabel("Answer", { exact: true }).fill(String(answer));
+      await click(p, "Next");
+    }
+    await click(p, "Reveal my result");
+    await see(p, "Victory!");
+    if (boss) {
+      await see(p, "Dragon Slayer");
+      await click(p, "Forest map");
+      await see(p, "1 / 7");
+      await p.reload();
+      await click(p, /Guardian Grove/i);
+      await see(p, "1 / 7");
+      await click(p, /Dragon Ridge/);
+    } else await click(p, "Back to trail");
+  }
   await p.getByLabel("Show stopwatch").check();
   await click(p, "× 7");
   await p.getByLabel("Answer", { exact: true }).fill("0");
@@ -50,7 +93,7 @@ try {
   await click(p, "Restart challenge");
   await click(p, "Cancel");
   await see(p, "Question 2 of 12");
-  await click(p, "Back to arena");
+  await click(p, "Back to trail");
   await click(p, "Restart challenge");
   await click(p, "Start over");
   await see(p, "Question 1 of 12");
@@ -72,7 +115,7 @@ try {
   await click(p, "Try again");
   await see(p, "Question 1 of 12");
   await see(p, /Table 7 .*\d+s/);
-  await click(p, "Back to arena");
+  await click(p, "Back to trail");
   await click(p, "🏅 7");
   await see(p, "Question 1 of 12");
   await click(p, "Back to camp");
@@ -118,7 +161,7 @@ try {
   await see(other, "$10.00 locked");
   assert.deepEqual(errors, []);
   console.log(
-    "Pages verified: practice, setup, deposit, reload, password, export, restore, no API calls or missing assets.",
+    "Pages verified: Guardian Grove, trail unlocks, restart, practice, setup, deposit, reload, password, export, restore, no API calls or missing assets.",
   );
 } finally {
   await browser?.close();

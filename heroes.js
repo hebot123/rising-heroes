@@ -113,155 +113,14 @@ export function kit(s, total) {
 }
 export const badgeName = (k) =>
   ({ job: "Trailblazer", day: "Daily star", bank: "Super saver" })[k] || k;
-const words =
-  "bridge castle treasure island lantern forest village compass adventure mountain courage explore dragon journey river knight shield friend garden flower bright gentle magic whisper autumn captain careful curious question answer village kingdom challenge beautiful mysterious knowledge strength wonderful adventure tomorrow lightning different discover impossible enormous champion creature invisible dangerous excellent imagine patience".split(
-    " ",
-  );
-const shuffle = (xs) => {
-  const a = [...xs];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
+import { gradeDeck as deck } from "./grade3.js";
+export { deck };
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
-export function deck(kind, tier, table, count) {
-  const cards = [];
-  const add = (q, a, why, options) =>
-    cards.push({ q, a: String(a), why, options });
-  if (kind === 7)
-    return shuffle(range(7).flatMap((i) => deck(i - 1, tier, 0, 3))).slice(
-      0,
-      count,
-    );
-  const size = [20, 100, 500][tier];
-  if (kind === 3) {
-    for (const w of new Set(words.slice(tier * 10, tier * 10 + 30))) {
-      const i = Math.floor(w.length / 2),
-        bad = w.slice(0, i) + w.slice(i + 1),
-        other = w.slice(0, i) + w[i] + w.slice(i);
-      add(
-        "Which word is spelled correctly?",
-        w,
-        "Look closely at " + w.split("").join(" "),
-        shuffle([w, bad, other]),
-      );
-    }
-  } else if (kind === 5) {
-    const names = ["Ari", "Zoe", "Kai", "Luna", "Pip"],
-      places = ["lake", "tower", "garden", "cave", "bridge"];
-    for (const name of names)
-      for (const place of places) {
-        const [obj, alt, third] = shuffle([
-          "lantern",
-          "map",
-          "compass",
-          "rope",
-          "kite",
-        ]);
-        const [next, last] = shuffle(places.filter((p) => p !== place));
-        const text =
-          name +
-          " picked up a " +
-          obj +
-          " by the " +
-          place +
-          ". Then " +
-          name +
-          " visited the " +
-          next +
-          " before reaching the " +
-          last +
-          ".";
-        add(
-          text +
-            " " +
-            [
-              "What did " + name + " find?",
-              "Where did " + name + " go second?",
-              "Which stop came just before the " + last + "?",
-            ][tier],
-          tier ? next : obj,
-          tier
-            ? "Follow the order: " + place + ", " + next + ", " + last + "."
-            : "Read the first sentence again.",
-          shuffle(tier ? [place, next, last] : [obj, alt, third]),
-        );
-      }
-  } else if (kind === 1 || kind === 2) {
-    for (const x of table
-      ? [table]
-      : range(kind === 1 ? 12 : [5, 10, 12][tier]))
-      for (const y of range(12)) {
-        if (kind === 1 && !table && x > y) continue;
-        if (kind === 1)
-          add(
-            x + " × " + y,
-            x * y,
-            y + " groups of " + x + " make " + x * y + ".",
-          );
-        else add(x * y + " ÷ " + x, y, x + " × " + y + " = " + x * y);
-      }
-  } else if (kind === 4) {
-    for (const d of range(10).slice(1))
-      for (let n = 1; n < d; n++) {
-        const m = tier + 2;
-        if (!tier)
-          add(
-            n +
-              " of " +
-              d +
-              " gems are red. What is the top number in the fraction of red gems?",
-            n,
-            "Count only the red gems.",
-          );
-        else if (tier === 1)
-          add(
-            n + "/" + d + " = ?/" + d * m,
-            n * m,
-            "Multiply both numbers by " + m + ".",
-          );
-        else
-          add(
-            "What is " + n + "/" + d + " of " + d * m + " stars?",
-            n * m,
-            "Divide by " + d + ", then multiply by " + n + ".",
-          );
-      }
-  } else
-    for (let i = 1; i <= 40; i++) {
-      const x = Math.floor(Math.random() * size) + i + 1,
-        y = i;
-      if (kind === 0)
-        add(
-          i % 2 ? x + " + " + y : x + " − " + y,
-          i % 2 ? x + y : x - y,
-          i % 2
-            ? "Count forward " + y + " from " + x + "."
-            : "Count back " + y + " from " + x + ".",
-        );
-      else if (!tier)
-        add(
-          "Pay 100¢ for a " + i * 2 + "¢ snack. Change in cents?",
-          100 - i * 2,
-          "Subtract " + i * 2 + " from 100.",
-        );
-      else
-        add(
-          (tier === 1
-            ? "With 10% tax, what does a $"
-            : "After one week at 10%, what is a $") +
-            i * 10 +
-            (tier === 1
-              ? " item cost in dollars?"
-              : " deposit worth in dollars?"),
-          11 * i,
-          "Add one tenth of " + 10 * i + " to the original amount.",
-        );
-    }
-  return shuffle(cards).slice(0, count);
-}
+export const cleared = (s, kind, tier = s.tier || 0) =>
+  s.badges.includes(bosses[kind][3] + " · " + tiers[tier]);
+export const progress = (s, kind, tier = s.tier || 0) =>
+  cleared(s, kind, tier) ? 5 : s.grove3?.[tier + "-" + kind] || 0;
+export const passMark = (f) => (f.stage ? 4 : f.team ? 8 : f.table ? 11 : 18);
 export function canFight(s, kind, tier) {
   return (
     kind !== 7 ||
@@ -277,7 +136,10 @@ export function battle(s, a, now) {
   if (a.type === "startFight") {
     const tier = s.tier || 0,
       kind = a.kind,
-      table = a.table || 0;
+      table = a.table || 0,
+      stage = a.stage ?? 0;
+    check(Number.isInteger(stage) && stage >= 0 && stage <= 4);
+    check(!stage || (!a.team && !table && kind !== 7));
     check(
       Number.isInteger(kind) &&
         bosses[kind] &&
@@ -290,12 +152,18 @@ export function battle(s, a, now) {
       canFight(s, kind, tier),
       "Defeat the first seven guardians at this difficulty.",
     );
-    const count = a.team ? 10 : table ? 12 : 20;
-    const cards = deck(kind, tier, table, count);
+    if (!table && !a.team && kind !== 7)
+      check(
+        (stage || 5) <= progress(s, kind, tier) + 1,
+        "Finish the earlier trail stops first.",
+      );
+    const count = stage ? 5 : a.team ? 10 : table ? 12 : 20;
+    const cards = deck(kind, tier, table, count, stage);
     check(cards.length === count);
     s.fight = {
       id: a.id,
       kind,
+      stage,
       tier,
       table,
       team: a.team || null,
@@ -310,17 +178,29 @@ export function battle(s, a, now) {
   check(Array.isArray(a.answers) && a.answers.length === f.cards.length);
   const misses = f.cards.filter((q, i) => q.a !== String(a.answers[i]).trim());
   const score = f.cards.length - misses.length,
-    won = score >= (f.team ? 8 : f.table ? 11 : 18);
+    won = score >= passMark(f);
   const b = bosses[f.kind],
-    key = f.table ? "Table " + f.table : b[3] + " · " + tiers[f.tier];
+    key = f.stage
+      ? "Stop " + f.stage
+      : f.table
+        ? "Table " + f.table
+        : b[3] + " · " + tiers[f.tier];
   let earned = 0;
+  if (f.stage && won && f.stage > progress(s, f.kind, f.tier)) {
+    s.grove3 ??= {};
+    s.grove3[f.tier + "-" + f.kind] = f.stage;
+    earned = 1;
+    s.bonusStars = (s.bonusStars || 0) + earned;
+    xp(s, f.kind === 6 ? traits[5] : traits[0], earned);
+  }
   if (
     won &&
+    !f.stage &&
     !f.team &&
     award(s, key, f.table ? 3 : b[4], f.kind === 6 ? traits[5] : traits[0])
   )
     earned = f.table ? 3 : b[4];
-  if (!f.team && f.kind === 1) {
+  if (!f.team && !f.stage && f.kind === 1) {
     for (const [start, end, title] of [
       [1, 5, "Bronze Dragon"],
       [6, 10, "Silver Dragon"],
@@ -338,6 +218,8 @@ export function battle(s, a, now) {
   s.review = misses;
   s.result = {
     kind: f.kind,
+    stage: f.stage || 0,
+    tier: f.tier,
     table: f.table,
     team: f.team,
     score,

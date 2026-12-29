@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { battle, canFight } from "../heroes.js";
+import { battle, canFight, progress, deck } from "../heroes.js";
 import { guild } from "../guild.js";
 import { DAY, stars } from "../ledger.js";
 
@@ -12,10 +12,10 @@ const hero = () => ({
   notices: [],
   rev: 1,
 });
-function play(s, kind, table = 0, miss = 0) {
-  battle(s, { type: "startFight", id: "run", kind, table }, 0);
+function play(s, kind, table = 0, miss = 0, stage = 0) {
+  battle(s, { type: "startFight", id: "run", kind, table, stage }, 0);
   const answers = s.fight.cards.map((c, i) => (i < miss ? "wrong" : c.a));
-  assert.equal(answers.length, table ? 12 : 20);
+  assert.equal(answers.length, stage ? 5 : table ? 12 : 20);
   battle(s, { type: "finishFight", target: "run", answers }, 1);
 }
 test("Every tier has eight battles, a gated finale and one-time solo rewards", () => {
@@ -23,6 +23,19 @@ test("Every tier has eight battles, a gated finale and one-time solo rewards", (
     const s = { ...hero(), tier };
     assert.equal(canFight(s, 7, tier), false);
     for (let i = 0; i < 8; i++) {
+      if (i < 7) {
+        assert.throws(() => play(s, i), /earlier/);
+        assert.throws(() => play(s, i, 0, 0, 2), /earlier/);
+        for (let n = 1; n <= 4; n++) {
+          play(s, i, 0, 2, n);
+          assert.equal(progress(s, i), n - 1);
+          play(s, i, 0, 1, n);
+          assert.equal(progress(s, i), n);
+          assert.equal(s.result.earned, 1);
+          play(s, i, 0, 0, n);
+          assert.equal(s.result.earned, 0);
+        }
+      }
       play(s, i, 0, 3);
       assert.equal(s.result.won, false);
       play(s, i, 0, 2);
@@ -71,4 +84,25 @@ test("Parents approve links and can only reward their own contribution once", ()
   assert.equal(b.s.wallet, 123);
   assert.equal(stars(a.s), 5);
   assert.equal(stars(b.s), 5);
+});
+test("Grade 3 questions and legacy progress", () => {
+  const s = hero();
+  s.badges.push("Dragon Slayer · Apprentice");
+  assert.equal(progress(s, 1), 5);
+  play(s, 1);
+  assert.equal(s.result.earned, 0);
+  for (let kind = 0; kind < 8; kind++) {
+    for (let i = 0; i < 15; i++) {
+      const cards = deck(kind, i % 3, 0, 20);
+      assert.equal(cards.length, 20);
+      for (const c of cards) {
+        assert.ok(c.q && c.why);
+        if (c.options) {
+          assert.equal(new Set(c.options).size, 3);
+          assert.ok(c.options.includes(c.a));
+        } else assert.match(c.a, /^\d+$/);
+        if (kind === 1 || kind === 2) assert.ok(Number(c.a) <= 100);
+      }
+    }
+  }
 });

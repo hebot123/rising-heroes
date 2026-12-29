@@ -1111,7 +1111,6 @@ textarea {
   margin-bottom: 14px;
 }
 .paths,
-.bossGrid,
 .tables,
 .keys {
   display: grid;
@@ -1135,31 +1134,6 @@ textarea {
 }
 .paths svg {
   color: #ffdb82;
-}
-.bossGrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 18px 0;
-}
-.boss {
-  flex-direction: column;
-  background: linear-gradient(150deg, #342669, #242341);
-  color: white;
-  padding: 20px 8px;
-  font-size: 15px;
-  min-height: 200px;
-}
-.boss:nth-child(3n + 2) {
-  background: linear-gradient(150deg, #246f81, #193053);
-}
-.boss b {
-  font: 600 22px var(--font);
-}
-.boss small {
-  color: #ffe6a1;
-}
-.boss span {
-  font-size: 52px;
-  filter: drop-shadow(2px 7px 6px #0004);
 }
 .pick {
   display: flex;
@@ -1260,9 +1234,6 @@ summary {
   overflow-wrap: anywhere;
 }
 @media (max-width: 940px) {
-  .bossGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .paths button {
     font-size: 15px;
     padding: 6px;
@@ -1281,9 +1252,7 @@ summary {
   .paths {
     gap: 6px;
   }
-  .boss b {
-    font-size: 18px;
-  }
+
   .hero h1 {
     font-size: 5.8vw;
   }
@@ -1304,4 +1273,274 @@ summary {
 }
 .friend-privacy strong {
   color: #533798;
+}
+
+.grove-summary,
+.grove-tools,
+.trail-banner,
+.trail-prize {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.grove-summary {
+  margin-bottom: 15px;
+}
+.grove-summary b {
+  color: #176856;
+}
+.grove-summary p {
+  margin: 3px 0;
+  font-size: 16px;
+}
+.grove-score {
+  background: #fff0ba;
+  color: #814203;
+  border: 1px solid #f6d780;
+  border-radius: 24px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  font-weight: 900;
+}
+.grove-map,
+.trail-banner {
+  background-image: url("/grove.webp");
+  background-color: #21644e;
+  border-radius: 28px;
+  box-shadow:
+    inset 0 0 0 3px #17483152,
+    0 4px 0 #225546;
+}
+.grove-map {
+  position: relative;
+  aspect-ratio: 1.5;
+  background-size: cover;
+  container-type: inline-size;
+}
+button.grove-pin {
+  position: absolute;
+  translate: -50% -50%;
+  flex-direction: column;
+  gap: 2px;
+  color: #2e2550;
+  background: #fff9e9;
+  border: 2px solid #f6c977;
+  border-radius: 16px;
+  box-shadow:
+    0 3px 0 #5d3920,
+    0 5px 10px #16211680;
+  padding: 6px 13px;
+  max-width: 32%;
+  min-width: 19%;
+  line-height: 1.18;
+}
+.pin-title {
+  font: 600 clamp(15px, 2.3cqw, 23px)/1.06 var(--font);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.pin-info {
+  font-size: clamp(12px, 1.65cqw, 16px);
+  color: #466655;
+}
+.grove-pin.secret {
+  background: #39265e;
+  color: white;
+  border-color: #bb98f8;
+  box-shadow:
+    0 3px 0 #211147,
+    0 5px 12px #21083366;
+  opacity: 1;
+}
+.grove-pin.secret .pin-info,
+.grove-pin.won .pin-info {
+  color: #ffedb7;
+}
+.grove-pin.won {
+  color: white;
+  background: #146754;
+}
+.pin-steps {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
+.pin-steps i {
+  width: 10px;
+  height: 5px;
+  border-radius: 5px;
+  background: #d7d9cb;
+}
+.pin-steps .filled {
+  background: #159d73;
+}
+.grove-tools {
+  margin: 20px 0 14px;
+  flex-wrap: wrap;
+}
+.grove-trail {
+  max-width: 780px;
+  margin: auto;
+}
+.trail-banner {
+  background-size: 180%;
+  padding: 24px;
+  color: white;
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 16px;
+}
+.trail-banner:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0a372ffc, #0a372fa6 52%, transparent);
+  z-index: -1;
+  border-radius: inherit;
+}
+.trail-banner h2 {
+  font-size: clamp(28px, 5vw, 42px);
+}
+.trail-banner small {
+  color: #ffe5a2;
+  font-size: 17px;
+}
+.trail-banner span {
+  font-size: 64px;
+  filter: drop-shadow(0 4px 4px #25152277);
+}
+.stops {
+  display: grid;
+  gap: 10px;
+}
+.stops button {
+  text-align: left;
+  padding: 12px;
+  gap: 14px;
+  justify-content: start;
+  line-height: 1.25;
+}
+.stops button > :last-child {
+  margin-left: auto;
+}
+.stops b,
+.stops small {
+  display: block;
+  color: inherit;
+}
+.stops small {
+  margin-top: 3px;
+  font-size: 14px;
+}
+.stops .marker {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: #ffffffce;
+  color: #3b315c;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font-size: 23px;
+}
+.stops .next-stop {
+  background: #6541b3;
+  color: white;
+  box-shadow: 0 3px 0 #422685;
+}
+.stops .done {
+  background: #e2f7ed;
+  color: #196651;
+}
+.stops .locked {
+  opacity: 1;
+  background: #f2f2f7;
+  color: #69677e;
+}
+.trail-prize {
+  margin: 18px 0 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 14px;
+  padding: 12px;
+  background: #fff4d5;
+  color: #744110;
+  font-size: 15px;
+}
+.battle .passage {
+  background: white;
+  border-radius: 15px;
+  padding: 16px;
+  text-align: left;
+  color: #393057;
+  line-height: 1.6;
+  font-size: 19px;
+}
+@media (max-width: 650px) {
+  .grove-map {
+    aspect-ratio: 1.06;
+    background-size: 100% 100%;
+    border-radius: 18px;
+  }
+  button.grove-pin {
+    padding: 5px 3px;
+    width: 31%;
+    min-height: 48px;
+    border-radius: 12px;
+  }
+  .pin-info {
+    font-size: 11px;
+  }
+  .pin-title {
+    font-size: 14px;
+    gap: 2px;
+  }
+  .pin-title svg {
+    display: none;
+  }
+  .grove-summary p {
+    font-size: 14px;
+  }
+  .grove-score {
+    padding: 8px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .trail-banner {
+    padding: 18px;
+  }
+  .trail-banner span {
+    font-size: 45px;
+  }
+  .grove-tools {
+    justify-content: center;
+  }
+}
+.fraction-picture {
+  display: block;
+  width: min(100%, 380px);
+  margin: 0 auto 14px;
+}
+.hidden-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 4px #7e27be);
+  pointer-events: none;
+}
+.grove-pin.secret:enabled {
+  box-shadow:
+    0 0 0 3px #fff3a0,
+    0 0 25px 6px #ffe579;
+}
+@container (min-width:670px) {
+  .pin-title {
+    white-space: nowrap;
+  }
 }

@@ -8,9 +8,23 @@ import {
   badgeName,
   thresholds,
   canFight,
+  cleared,
+  progress,
+  passMark,
 } from "./heroes";
 import { stars } from "./ledger";
-import { RotateCcw, Shield, Swords, UsersRound } from "lucide-react";
+import { trails } from "./grade3";
+import {
+  RotateCcw,
+  Shield,
+  Trees,
+  UsersRound,
+  Trophy,
+  Map as MapIcon,
+  ChevronRight,
+  Check,
+  LockKeyhole,
+} from "lucide-react";
 const pals = ["🐰", "🦊", "🐼", "🐯", "🦉", "🐉"];
 export function Paths({ nav, s }) {
   const level = kit(s, stars(s)).level;
@@ -20,7 +34,7 @@ export function Paths({ nav, s }) {
         <Shield /> My hero · Lv {level}
       </button>
       <button onClick={() => nav("Arena")}>
-        <Swords /> Boss arena
+        <Trees /> Guardian Grove
       </button>
       <button onClick={() => nav("Guild")}>
         <UsersRound /> Guild hall
@@ -136,7 +150,9 @@ function Hero({ s, open, send }) {
 }
 function Replay({ s, g, send, open, busy, retry = false }) {
   const round = retry ? s.result : s.fight;
-  const { kind, table, team } = round;
+  const { kind, table, team, stage } = round;
+  if (!table && !team && kind !== 7 && (stage || 5) > progress(s, kind) + 1)
+    return null;
   if (!canFight(s, kind, s.tier || 0)) return null;
   if (
     team &&
@@ -152,6 +168,7 @@ function Replay({ s, g, send, open, busy, retry = false }) {
     kind,
     table,
     team,
+    stage,
     timed: retry ? round.seconds != null : round.timed,
   };
   return (
@@ -164,6 +181,68 @@ function Replay({ s, g, send, open, busy, retry = false }) {
       <RotateCcw size={19} aria-hidden="true" />
       {retry ? "Try again" : "Restart challenge"}
     </button>
+  );
+}
+function FractionPicture({ question }) {
+  const strip = question.match(
+    /^A strip has (\d+) equal parts\. You color (\d+)/,
+  );
+  const line = question.match(
+    /^From 0 to 1 there are (\d+) equal jumps\. Where do you land after (\d+)/,
+  );
+  if (!strip && !line) return null;
+  const [, d, n] = (strip || line).map(Number);
+  const step = 280 / d;
+  return (
+    <svg className="fraction-picture" aria-hidden="true" viewBox="0 0 320 72">
+      {strip ? (
+        Array.from({ length: d }, (_, i) => (
+          <rect
+            key={i}
+            x={20 + step * i}
+            y={8}
+            width={step}
+            height={42}
+            fill={i < n ? "#71d7ba" : "#faf9ff"}
+            stroke="#353057"
+          />
+        ))
+      ) : (
+        <>
+          <path d="M20 31H300" stroke="#353057" />
+          {Array.from({ length: d + 1 }, (_, i) => (
+            <path
+              key={i}
+              d={"M" + (20 + i * step) + " 23v16"}
+              stroke="#353057"
+            />
+          ))}
+          {Array.from({ length: n }, (_, i) => (
+            <path
+              key={i}
+              d={
+                "M" +
+                (20 + i * step) +
+                " 28q" +
+                step / 2 +
+                " -39 " +
+                step +
+                " 0"
+              }
+              stroke="#7950c9"
+              fill="none"
+            />
+          ))}
+          <circle cx={20 + step * n} cy="31" r="6" fill="#7950c9" />
+          <text x="20" y="61" textAnchor="middle">
+            0
+          </text>
+          <text x="300" y="61" textAnchor="middle">
+            1
+          </text>
+        </>
+      )}
+    </svg>
   );
 }
 function Fight(props) {
@@ -195,15 +274,17 @@ function Fight(props) {
   return (
     <section className="battle">
       <div className="beast" key={answers.length}>
-        {b[0]}
+        {f.stage ? "🏕️" : b[0]}
       </div>
-      <h2>{b[1]}</h2>
+      <h2>{f.stage ? trails[f.kind][f.stage + 1] : b[1]}</h2>
       <p>
-        {f.team
-          ? "Team battle · 8 correct to win"
-          : f.table
-            ? "Table " + f.table + " · 11 correct to win"
-            : "18 correct to win"}{" "}
+        {f.stage
+          ? "Stop " + f.stage + " · 4 correct to pass"
+          : f.team
+            ? "Team battle · 8 correct to win"
+            : f.table
+              ? "Table " + f.table + " · 11 correct to win"
+              : "18 correct to win"}{" "}
         {f.timed && " · " + time + "s"}
       </p>
       <div className="track">
@@ -214,7 +295,11 @@ function Fight(props) {
           <small>
             Question {answers.length + 1} of {f.cards.length}
           </small>
-          <h3>{q.q}</h3>
+          {q.q.includes("\n\n") && (
+            <p className="passage">{q.q.split("\n\n")[0]}</p>
+          )}
+          <h3>{q.q.split("\n\n").at(-1)}</h3>
+          <FractionPicture question={q.q} />
           {q.options ? (
             <div className="choices">
               {q.options.map((x) => (
@@ -274,95 +359,239 @@ function Fight(props) {
         </button>
       )}
       <div className="choices battle-actions">
-        <button className="plain" onClick={() => nav("Arena")}>
-          Back to arena
+        <button className="plain" onClick={() => props.goTrail(f.kind)}>
+          Back to trail
         </button>
         <Replay {...props} />
       </div>
     </section>
   );
 }
+const spots = [
+  [17, 23],
+  [83, 22],
+  [83, 53],
+  [17, 53],
+  [83, 91],
+  [17, 91],
+  [50, 91],
+  [50, 23],
+];
 function Arena(props) {
-  const { s, send, nav } = props;
-  const [timed, time] = useState(false),
-    tier = s.tier || 0;
-  const start = (kind, table = 0) =>
-    send({ type: "startFight", kind, table, timed }, "Battle");
-  return (
-    <>
-      <section>
-        <div className="line">
-          <h2>Choose your challenge</h2>
-          <b className="pill">{tiers[tier]}</b>
-        </div>
-        <p>
-          Get 18 out of 20 right. Collect the badge, stars and gear once per
-          difficulty. You can try as often as you like.
-        </p>
-        <label className="pick">
-          <input
-            type="checkbox"
-            checked={timed}
-            onChange={(e) => time(e.target.checked)}
-          />
-          Show stopwatch
-        </label>
-        <div className="actions">
-          {s.fight && (
-            <>
-              <button className="primary" onClick={() => nav("Battle")}>
-                Resume {bosses[s.fight.kind][1]}
-              </button>
-              <Replay {...props} />
-            </>
-          )}
-          {s.result && (
-            <button onClick={() => nav("Results")}>Last result</button>
-          )}
-        </div>
-      </section>
-      <div className="bossGrid">
-        {bosses.map(([icon, name, topic, badge, n, loot], i) => (
-          <button
-            key={name}
-            className="boss"
-            disabled={!canFight(s, i, tier)}
-            onClick={() => start(i)}
-          >
-            <span>{icon}</span>
-            <b>{name}</b>
-            {topic}
-            <small>
-              {!canFight(s, i, tier)
-                ? "Beat the other seven first"
-                : s.badges.includes(badge + " · " + tiers[tier])
-                  ? "🏅 " + badge
-                  : "⭐ " + n + " · " + loot}
-            </small>
+  const { s, send, nav, trail, goTrail, timed, time, busy } = props;
+  const tier = s.tier || 0;
+  const victories = trails.slice(0, 7).filter((_, i) => cleared(s, i)).length;
+  const start = (kind, stage = 0, table = 0) =>
+    send({ type: "startFight", kind, stage, table, timed }, "Battle");
+  const clock = (
+    <label className="pick">
+      <input
+        type="checkbox"
+        checked={timed}
+        onChange={(e) => time(e.target.checked)}
+      />
+      Show stopwatch
+    </label>
+  );
+  const current = s.fight;
+  const last = (
+    <div className="choices">
+      {current && (
+        <>
+          <button className="primary" onClick={() => nav("Battle")}>
+            Resume{" "}
+            {current.stage ? trails[current.kind][0] : bosses[current.kind][1]}
           </button>
-        ))}
+          <Replay {...props} />
+        </>
+      )}
+      {s.result && <button onClick={() => nav("Results")}>Last result</button>}
+    </div>
+  );
+  if (trail === null)
+    return (
+      <>
+        <div className="grove-summary">
+          <div>
+            <b>Grade 3 · {tiers[tier]}</b>
+            <p>
+              {cleared(s, 7)
+                ? "The grove is safe! Revisit any trail."
+                : victories === 7
+                  ? "The hidden path is open! Follow it to the Shadow Dragon."
+                  : "Choose a trail. Win all seven badges to open the hidden path."}
+            </p>
+          </div>
+          <div className="grove-score">
+            <Trophy size={21} /> {victories} / 7
+          </div>
+        </div>
+        <div
+          className="grove-map"
+          role="group"
+          aria-label="Choose a forest trail"
+        >
+          {victories === 7 && (
+            <svg
+              aria-hidden="true"
+              className="hidden-route"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M50 51 C61 42 42 38 50 23"
+                fill="none"
+                stroke="#fff19c"
+                strokeWidth="1.35"
+                strokeLinecap="round"
+                strokeDasharray="0.1 3.1"
+              />
+            </svg>
+          )}
+          {trails.map(([name, skill], i) => {
+            const locked = !canFight(s, i, tier),
+              n = progress(s, i);
+            return (
+              <button
+                key={name}
+                disabled={locked}
+                className={
+                  "grove-pin " +
+                  (n === 5 ? "won " : n ? "started " : "") +
+                  (i === 7 ? "secret" : "")
+                }
+                style={{ left: spots[i][0] + "%", top: spots[i][1] + "%" }}
+                onClick={() => goTrail(i)}
+              >
+                <span className="pin-title">
+                  {locked ? <LockKeyhole size={16} /> : n === 5 ? "🏅" : null}
+                  {locked ? "Hidden path" : name}
+                </span>
+                <span className="pin-info">
+                  {locked
+                    ? 7 -
+                      victories +
+                      " more badge" +
+                      (victories === 6 ? "" : "s")
+                    : skill}
+                </span>
+                {n > 0 && n < 5 && (
+                  <span className="pin-steps" aria-label={n + " of 5 complete"}>
+                    {[1, 2, 3, 4, 5].map((j) => (
+                      <i key={j} className={j <= n ? "filled" : ""} />
+                    ))}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="grove-tools">
+          {last}
+          {clock}
+        </div>
+      </>
+    );
+  const [name, skill, ...lessons] = trails[trail];
+  const [icon, guardian, , badge, points, loot] = bosses[trail];
+  const n = progress(s, trail),
+    final = trail === 7;
+  return (
+    <div className="grove-trail">
+      <div className="grove-tools">
+        <button onClick={() => goTrail(null)}>
+          <MapIcon size={19} />
+          Forest map
+        </button>
+        {clock}
+      </div>
+      <div
+        className="trail-banner"
+        style={{
+          backgroundPosition: spots[trail][0] + "% " + spots[trail][1] + "%",
+        }}
+      >
+        <div>
+          <small>Grade 3 · {skill}</small>
+          <h2>{name}</h2>
+        </div>
+        <span aria-hidden="true">{icon}</span>
       </div>
       <section>
-        <h2>Multiplicus · Training grounds</h2>
-        <p>Pick a table. Get 11 of 12 right to master it and earn 3 stars.</p>
-        <div className="tables">
-          {Array.from({ length: 12 }, (_, i) => (
-            <button key={i} onClick={() => start(1, i + 1)}>
-              {s.badges.includes("Table " + (i + 1)) ? "🏅" : "×"} {i + 1}
-            </button>
-          ))}
-        </div>
         <p>
-          Bronze Dragon · 1–5
-          <br />
-          Silver Dragon · 6–10
-          <br />
-          Gold Dragon · 11–12
-          <br />
-          Diamond Dragon · 20/20 against Multiplicus
+          {final
+            ? "Your seven badges opened this path. Answer questions from every trail to protect the grove."
+            : "Get 4 of 5 right at each stop to earn a star and open the next one."}
         </p>
+        <div className="stops">
+          {[...lessons, guardian].map((title, i) => {
+            const boss = i === lessons.length,
+              done = final ? n === 5 : i < n,
+              locked = final ? !canFight(s, trail, tier) : i > n;
+            return (
+              <button
+                key={title}
+                disabled={busy || locked}
+                className={done ? "done" : locked ? "locked" : "next-stop"}
+                onClick={() => start(trail, boss ? 0 : i + 1)}
+              >
+                <span className="marker">
+                  {done ? <Check /> : boss ? icon : i + 1}
+                </span>
+                <span>
+                  <b>{title}</b>
+                  <small>
+                    {boss
+                      ? "Guardian · 18 of 20 correct"
+                      : done
+                        ? "Star earned"
+                        : "5 questions"}
+                  </small>
+                </span>
+                {locked ? (
+                  <LockKeyhole size={20} />
+                ) : done ? (
+                  <RotateCcw size={20} />
+                ) : (
+                  <ChevronRight />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="trail-prize">
+          <span>🏅 {badge}</span>
+          <span>⭐ {points}</span>
+          <span>{loot}</span>
+        </div>
+        {last}
       </section>
-    </>
+      {trail === 1 && (
+        <section>
+          <h2>Extra practice · Times tables</h2>
+          <p>
+            Get 11 of 12 right to earn 3 stars. These bonus rounds go up to × 12
+            and are optional.
+          </p>
+          <div className="tables">
+            {Array.from({ length: 12 }, (_, i) => (
+              <button key={i} onClick={() => start(1, 0, i + 1)}>
+                {s.badges.includes("Table " + (i + 1)) ? "🏅" : "×"} {i + 1}
+              </button>
+            ))}
+          </div>
+          <p>
+            Bronze Dragon · 1–5
+            <br />
+            Silver Dragon · 6–10
+            <br />
+            Gold Dragon · 11–12
+            <br />
+            Diamond Dragon · 20/20 against Multiplicus
+          </p>
+        </section>
+      )}
+    </div>
   );
 }
 function Results(props) {
@@ -382,30 +611,42 @@ function Results(props) {
         {r.score} / {r.count} correct{" "}
         {r.seconds != null ? " · " + r.seconds + " seconds" : ""}
       </p>
-      <small>Boss health</small>
+      <small>{r.stage ? "Trail progress" : "Boss health"}</small>
       <div className="track">
         <div
           style={{
             width:
               100 *
-                Math.max(0, 1 - r.score / (r.team ? 8 : r.table ? 11 : 18)) +
+                (r.stage
+                  ? Math.min(1, r.score / passMark(r))
+                  : Math.max(0, 1 - r.score / passMark(r))) +
               "%",
           }}
         />
       </div>
       {r.won && !r.team && (
         <p>
-          🏅 {r.key}{" "}
-          {r.earned ? " · +" + r.earned + " stars" : " · Already earned"}
+          {r.stage ? "⭐" : "🏅"} {r.key}{" "}
+          {r.earned
+            ? " · +" + r.earned + (r.earned === 1 ? " star" : " stars")
+            : " · Already earned"}
         </p>
       )}
       <div className="choices battle-actions">
         <Replay {...props} retry />
         <button
           className="primary"
-          onClick={() => nav(r.team ? "Guild" : "Arena")}
+          onClick={() =>
+            r.team
+              ? nav("Guild")
+              : props.goTrail(r.stage || r.table ? r.kind : null)
+          }
         >
-          {r.team ? "Guild hall" : "Choose another battle"}
+          {r.team
+            ? "Guild hall"
+            : r.stage || r.table
+              ? "Back to trail"
+              : "Forest map"}
         </button>
       </div>
       {s.review?.length > 0 && (
@@ -426,17 +667,26 @@ function Results(props) {
 }
 export function Starlands(props) {
   const { page, s, nav } = props;
+  const [trail, setTrail] = useState(null);
+  const [timed, time] = useState(false);
+  const goTrail = (i) => {
+    setTrail(i);
+    nav("Arena");
+  };
+  props = { ...props, goTrail, trail, timed, time };
   return (
     <>
       <div className="heading">
         <h1>
           {
             {
-              Arena: "Boss arena",
+              Arena: "Guardian Grove",
               Hero: "My hero",
               Guild: "Guild hall",
-              Battle: "Guardian battle",
-              Results: "Battle report",
+              Battle: s.fight?.stage
+                ? trails[s.fight.kind][0]
+                : "Guardian battle",
+              Results: s.result?.stage ? "Trail report" : "Battle report",
             }[page]
           }
         </h1>
@@ -487,7 +737,7 @@ export function Guild({ s, g, send, manage = false }) {
         <section>
           <h2>Adventure settings</h2>
           <label>
-            Boss difficulty
+            Guardian Grove · Grade 3
             <select
               value={s.tier || 0}
               onChange={(e) =>
@@ -496,11 +746,15 @@ export function Guild({ s, g, send, manage = false }) {
             >
               {tiers.map((x, i) => (
                 <option key={x} value={i}>
-                  {x} · ages {8 + i}–{9 + i}
+                  {x} · Grade 3
                 </option>
               ))}
             </select>
           </label>
+          <p>
+            Each mode saves its own trail progress. All three practice grade 3
+            skills, with larger numbers on Wolfwood Trail in the higher modes.
+          </p>
           <FriendPrivacy />
           {g && s.profile && (
             <>
