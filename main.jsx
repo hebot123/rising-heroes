@@ -1,3 +1,11 @@
+import {
+  Adventure,
+  AdventureModal,
+  adventureTitles,
+  Rank,
+  RankSelect,
+} from "./Adventure";
+import { Compass } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { DateTime } from "luxon";
@@ -356,7 +364,7 @@ function App() {
       <div className="badges">
         {[
           ["day", "Daily star", "Finish all your tasks"],
-          ["job", "Job pro", "Earn a bounty"],
+          ["job", "Trailblazer", "Finish a mission"],
           ["bank", "Super saver", "Save for a week"],
         ].map(([k, n, tip]) => (
           <div key={k} className={s.badges.includes(k) ? "earned" : ""}>
@@ -375,6 +383,7 @@ function App() {
           icon={/plant/i.test(j.name) ? <Art name="plant" /> : <Gift />}
           end={<b className="pill yellow">{usd(j.cents)}</b>}
         >
+          <Rank job={j} />
           <h3>{j.name}</h3>
           <small>{j.details}</small>
         </Row>
@@ -394,15 +403,20 @@ function App() {
               </button>
             </div>
           ) : (
-            <button onClick={() => send({ type: "cancelJob", target: j.id })}>
-              Remove bounty
-            </button>
+            <div className="actions">
+              <button onClick={() => open("Change rank", j)}>
+                Change rank
+              </button>
+              <button onClick={() => send({ type: "cancelJob", target: j.id })}>
+                Remove mission
+              </button>
+            </div>
           )
         ) : (
           <button
             className="stretch"
             disabled={j.status === "pending"}
-            onClick={() => open("Finish bounty", j)}
+            onClick={() => open("Finish mission", j)}
           >
             {j.status === "pending" ? "Waiting for a parent" : "I did it!"}{" "}
             {j.status === "open" && <Check size={18} />}
@@ -488,6 +502,7 @@ function App() {
                 </div>
               </div>
             </div>
+            <Adventure s={s} open={open} />
             {moneyCards}
             {s.wishes.some((w) => w.alert) && (
               <button
@@ -512,7 +527,7 @@ function App() {
               <section className="tasks">
                 <div className="line">
                   <h2>
-                    <ClipboardCheck /> Today’s tasks
+                    <ClipboardCheck /> Today’s quests
                   </h2>
                   <b className="pill">
                     {progress} of {s.tasks.length} done
@@ -537,8 +552,8 @@ function App() {
                           { type: "done", target: t.id },
                           null,
                           progress + 1 === s.tasks.length
-                            ? "All done, Sophie! You’re a star!"
-                            : "Nice work, Sophie!",
+                            ? "All quests done! +1 star"
+                            : "Nice work, Sophie! +1 star",
                         )
                       }
                     >
@@ -569,15 +584,18 @@ function App() {
               <section className="board">
                 <div className="line">
                   <h2>
-                    <Gift /> Bounty board
+                    <Compass /> Mission board
                   </h2>
                   <b className="pill yellow">
-                    {jobs.length} {jobs.length === 1 ? "job" : "jobs"}
+                    {jobs.length} {jobs.length === 1 ? "mission" : "missions"}
                   </b>
                 </div>
                 {jobs.map((j) => jobCard(j))}
                 {!jobs.length && (
-                  <p>No extra jobs right now. Check back soon!</p>
+                  <p>
+                    No missions yet. A parent can post your next adventure in
+                    Parent HQ.
+                  </p>
                 )}
               </section>
             </div>
@@ -777,7 +795,7 @@ function App() {
                   </div>
                   <p>
                     {demo
-                      ? "Try anything here. Family setup starts a fresh ledger with no practice money or jobs."
+                      ? "Try anything here. Family setup starts a fresh ledger with no practice money or missions."
                       : "$5 every week · Next payday " +
                         s.next +
                         " · " +
@@ -857,8 +875,8 @@ function App() {
                   </section>
                   <section>
                     <div className="line">
-                      <h2>Bounties</h2>
-                      <button onClick={() => open("New bounty")}>
+                      <h2>Missions</h2>
+                      <button onClick={() => open("New mission")}>
                         <Plus /> Post
                       </button>
                     </div>
@@ -980,7 +998,7 @@ function App() {
                   >
                     <span>
                       {!n.read ? "● " : ""}
-                      {n.name}
+                      {n.name.replace(/^New bounty!/, "New mission!")}
                       <small>{when(n.time, true)}</small>
                     </span>
                     <ChevronRight />
@@ -996,8 +1014,12 @@ function App() {
               )}
             </>
           )}
-          {title === "Finish bounty" && (
+          {adventureTitles.includes(title) && (
+            <AdventureModal {...{ s, send, open, title, item }} />
+          )}
+          {title === "Finish mission" && (
             <>
+              <Rank job={item} />
               <h3>{item.name}</h3>
               <p>{item.details}</p>
               <button
@@ -1082,7 +1104,7 @@ function App() {
           {[
             "New task",
             "Edit task",
-            "New bounty",
+            "New mission",
             "Wallet correction",
           ].includes(title) && <Manage {...{ item, title, send }} />}
           {["Add a wish", "Edit wish"].includes(title) && (
@@ -1262,7 +1284,7 @@ function Setup({ send, localOnly, open }) {
   );
 }
 function Manage({ item, title, send }) {
-  const job = title === "New bounty",
+  const job = title === "New mission",
     fix = title === "Wallet correction";
   return (
     <form
@@ -1290,6 +1312,7 @@ function Manage({ item, title, send }) {
       <Field title={fix ? "Reason" : "Name"} value={item?.name} />
       {job ? (
         <>
+          <RankSelect />
           <Field title="What counts as done?" name="details" max={200} />
           <Money title="Reward ($)" />
         </>
@@ -1322,7 +1345,7 @@ function Manage({ item, title, send }) {
           </label>
         </>
       )}
-      <button className="primary">{job ? "Post bounty" : "Save"}</button>
+      <button className="primary">{job ? "Post mission" : "Save"}</button>
       {item && (
         <button
           type="button"
@@ -1692,7 +1715,7 @@ function WishList({ s, now, when, open, send, nav }) {
                     </button>
                   ) : left ? (
                     <button className="primary" onClick={jobs}>
-                      <Gift size={20} /> See bounties
+                      <Compass size={20} /> See missions
                     </button>
                   ) : (
                     <button

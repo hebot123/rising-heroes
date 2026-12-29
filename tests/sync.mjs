@@ -62,9 +62,9 @@ try {
   await fill(a, "name", "Test job");
   await fill(a, "details", "Testing automatic updates");
   await fill(a, "amount", "2");
-  await click(a, "Post bounty");
+  await click(a, "Post mission");
   await see(a, "Test job");
-  console.log("Linked two browser contexts and posted a bounty");
+  console.log("Linked two browser contexts and posted a mission");
   await b.getByText("Test job", { exact: true }).waitFor({ timeout: 135000 });
   console.log("Automatic download passed");
   await click(b, "I did it!");
@@ -77,7 +77,7 @@ try {
   await see(b, "$32.00");
   await click(b, "Sync now");
   await see(b, "Synced!");
-  console.log("Bounty approval, reload, and manual sync passed");
+  console.log("Mission approval, reload, and manual sync passed");
 } catch (e) {
   for (const p of [a, b])
     if (p) console.log((await p.locator("body").innerText()).slice(-490));

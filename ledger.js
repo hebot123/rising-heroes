@@ -1,4 +1,9 @@
 import { DateTime } from "luxon";
+export const ranks = ["Bronze", "Silver", "Gold"];
+export const missionStars = (j) => [3, 5, 8][ranks.indexOf(j.rank)] ?? 3;
+export const stars = (s) =>
+  (s.questStars || 0) +
+  s.jobs.reduce((n, j) => n + (j.status === "paid" ? missionStars(j) : 0), 0);
 export const DAY = 86400000,
   WEEK = DAY * 7;
 export const tax = (c) => Math.floor((c + 5) / 10),
@@ -130,6 +135,7 @@ export const parentActions = [
   "editTask",
   "removeTask",
   "addJob",
+  "rankMission",
   "approve",
   "retry",
   "handoff",
@@ -161,10 +167,21 @@ export function act(s, a, now, parent = false) {
     });
   };
   switch (type) {
+    case "profile": {
+      requireThat(Number.isInteger(a.avatar) && a.avatar >= 0 && a.avatar < 6);
+      s.profile = {
+        name: label(a.name, 24),
+        avatar: a.avatar,
+        bio: a.bio ? label(a.bio, 300) : "",
+        dream: a.dream ? label(a.dream, 100) : "",
+      };
+      break;
+    }
     case "done": {
       const t = find(s.tasks);
       requireThat(!finished(s, t, now), "Already complete!");
       t.last = period(s, t, now);
+      s.questStars = (s.questStars || 0) + 1;
       if (s.tasks.every((t) => finished(s, t, now))) badge(s, "day");
       break;
     }
@@ -182,15 +199,23 @@ export function act(s, a, now, parent = false) {
     case "removeTask":
       remove(s.tasks);
       break;
+    case "rankMission": {
+      const j = find(s.jobs);
+      requireThat(j.status === "open" && ranks.includes(a.rank));
+      j.rank = a.rank;
+      break;
+    }
     case "addJob":
+      requireThat(ranks.includes(a.rank ?? "Bronze"));
       s.jobs.unshift({
         id,
         name: label(a.name),
         details: label(a.details, 200),
         cents: amount(cents),
+        rank: a.rank ?? "Bronze",
         status: "open",
       });
-      notice(s, id, "New bounty! " + a.name, "Today", now);
+      notice(s, id, "New mission! " + a.name, "Today", now);
       break;
     case "cancelJob":
       requireThat(find(s.jobs).status === "open");
@@ -202,7 +227,7 @@ export function act(s, a, now, parent = false) {
       const j = find(s.jobs);
       requireThat(
         j.status === (type === "submit" ? "open" : "pending"),
-        "Job already updated.",
+        "Mission already updated.",
       );
       if (type === "submit") j.status = "pending";
       if (type === "retry") {
@@ -216,7 +241,13 @@ export function act(s, a, now, parent = false) {
         notice(
           s,
           id,
-          "You earned " + usd(j.cents) + " for " + j.name + "!",
+          "Mission complete! " +
+            j.name +
+            " earned you " +
+            usd(j.cents) +
+            " and " +
+            missionStars(j) +
+            " stars!",
           "Wallet",
           now,
         );

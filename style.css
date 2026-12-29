@@ -197,7 +197,7 @@ nav svg {
 }
 .hero {
   aspect-ratio: 4.25;
-  background: #abe8ff url("/town.png") center 47% / cover;
+  background: #abe8ff url("/adventure.png") center 36% / cover;
   border-radius: 32px;
   margin: 26px 0 20px;
   display: flex;
@@ -904,5 +904,195 @@ form p {
   }
   .wishIntro p {
     font-size: 15px;
+  }
+}
+
+.atlas {
+  display: grid;
+  grid-template-columns: minmax(240px, 29%) 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 22px 14px 14px;
+  background: #fffdf8;
+}
+.passport {
+  background: #ede5ff;
+  text-align: left;
+  align-self: stretch;
+  padding: 12px;
+  color: #58338e;
+}
+.passport b {
+  font: 600 21px/1.1 var(--font);
+}
+.passport small {
+  margin: 0 0 5px;
+}
+.pal {
+  font-size: 40px;
+  line-height: 1.3;
+}
+.route strong,
+.rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.route strong {
+  color: #945013;
+}
+.route small {
+  margin: 0;
+}
+.stops {
+  display: flex;
+  position: relative;
+  justify-content: space-between;
+  margin-top: 5px;
+  gap: 2px;
+}
+.stops:before {
+  content: "";
+  position: absolute;
+  top: 21px;
+  left: 7%;
+  right: 7%;
+  border-top: 3px dashed #dfc8a4;
+}
+.stops button {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  color: #696273;
+}
+.stops span {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: #f5f2ec;
+  filter: grayscale(0.8);
+  border: 2px solid #e7e3dc;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+}
+.stops .visited span {
+  filter: none;
+  background: #ffebae;
+  border-color: #edb142;
+}
+.stops .visited {
+  color: #844e27;
+}
+.rank {
+  font-size: 14px;
+  font-weight: 900;
+  border-radius: 20px;
+  padding: 4px 10px;
+  margin: 0 0 6px;
+}
+.Bronze {
+  color: #8c4318;
+  background: #ffead3;
+}
+.Silver {
+  color: #445179;
+  background: #e4eef8;
+}
+.Gold {
+  background: #ffec9a;
+  color: #754b00;
+}
+.pals {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-top: 5px;
+}
+.pals button {
+  padding: 2px;
+  font-size: 26px;
+  background: #fff5dd;
+}
+.pals button[aria-pressed="true"] {
+  background: #eee5ff;
+  box-shadow: inset 0 0 0 3px #9766d7;
+}
+textarea {
+  font: inherit;
+  color: inherit;
+  border-radius: 14px;
+  border: 2px solid #e7deed;
+  padding: 12px;
+  resize: vertical;
+  width: 100%;
+  background: #fffcf8;
+}
+.story {
+  background: #fff5df;
+  text-align: center;
+  border-radius: 18px;
+  padding: 18px;
+  overflow-wrap: anywhere;
+  margin-bottom: 18px;
+}
+.story p {
+  white-space: pre-wrap;
+}
+.story > span {
+  font-size: 52px;
+}
+.story h2,
+.story h3 {
+  justify-content: center;
+}
+@media (max-width: 940px) {
+  .atlas {
+    grid-template-columns: 215px 1fr;
+    gap: 14px;
+    padding: 12px;
+  }
+  .stops button {
+    font-size: 12px;
+  }
+  .passport b {
+    font-size: 18px;
+  }
+  .pal {
+    font-size: 30px;
+  }
+}
+@media (max-width: 740px) {
+  .atlas {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .passport {
+    padding: 6px 12px;
+  }
+  .passport .grow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .passport small {
+    margin: 0;
+  }
+  .route small {
+    font-size: 13px;
+  }
+  .stops button {
+    font-size: 11px;
+    flex: 1;
+    justify-content: flex-start;
+    line-height: 1.2;
+  }
+  .pals {
+    grid-template-columns: repeat(3, 1fr);
   }
 }

@@ -126,3 +126,32 @@ test("wishes do not spend money and get one two-day reminder, even after edits",
   assert.equal(s.wallet, 100);
   assert.equal(s.wishes.length, 0);
 });
+test("missions pay stars once and older records count as bronze", async () => {
+  const { stars } = await import("../ledger.js");
+  const s = town(0);
+  act(
+    s,
+    {
+      id: "m",
+      type: "addJob",
+      name: "Adventure",
+      details: "Find a clue",
+      cents: 100,
+    },
+    at,
+    true,
+  );
+  assert.throws(() =>
+    act(s, { id: "r", target: "m", type: "rankMission", rank: "Gold" }, at),
+  );
+  act(s, { id: "r", target: "m", type: "rankMission", rank: "Gold" }, at, true);
+  act(s, { id: "go", type: "submit", target: "m" }, at);
+  assert.equal(stars(s), 0);
+  act(s, { id: "yes", type: "approve", target: "m" }, at, true);
+  assert.equal(stars(s), 8);
+  delete s.jobs[0].rank;
+  assert.equal(stars(s), 3);
+  act(s, { type: "done", id: "done", target: "starter0" }, at);
+  assert.equal(stars(s), 4);
+  assert.equal(s.wallet, 100);
+});

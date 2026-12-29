@@ -48,8 +48,8 @@ try {
   await fill("amount", "30");
   await click("Save wish");
   await see("$5.50 to go");
-  await click("See bounties");
-  await see("Bounty board");
+  await click("See missions");
+  await see("Mission board");
   for (let i = 0; i < 2; i++) {
     await click("Practice");
     await click("Skip 1 day");
@@ -123,12 +123,30 @@ try {
   await fill("pass", "test-parent");
   await click("Unlock");
   await see("Parent HQ");
+  await click("Post");
+  await fill("name", "Treasure hunt");
+  await fill("details", "Find the missing socks");
+  await p.locator("[name=rank]").selectOption("Gold");
+  await fill("amount", "3");
+  await click("Post mission");
+  await see("Gold · 8 stars");
   await click("Add");
   await fill("name", "Reading");
   await click("Save");
   await see("Reading");
   await click("Exit");
   await see("Hi, Sophie");
+  await click(/Create my explorer/);
+  await click("Fox");
+  await fill("name", "Scout");
+  await fill("bio", "I love trails");
+  await click("Save my profile");
+  await see("Scout");
+  await p.reload();
+  await click(/Scout/);
+  await see("I love trails");
+  await click("Close");
+  await see("Gold · 8 stars");
   const headers = { "X-Sophie": "1" };
   async function api(data) {
     const r = await p.request.post(url + "/api", {

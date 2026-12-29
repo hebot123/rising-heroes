@@ -40,7 +40,7 @@ On this PC, visit [Sophieville](http://127.0.0.1:4173). If the server is stopped
 2. Go to Wallet → Buy something. Enter NeeDoh, $10 and 1 week. Check that tax is $1 and the withdrawal is $11. Tap Buy it!
 3. Choose Practice → Skip 1 week. Tap the happiness question. Saving $11 instead would have made $12.10. Answering does not affect the wallet.
 4. Visit Bank and choose whether to collect or save again. Check the bell for messages.
-5. Try a bounty. Mark it complete, then open Parents to verify and pay. Practice has no parent password.
+5. Try a mission. Mark it complete, then open Parents to verify and pay. Practice has no parent password.
 
 ### Start the real family ledger
 
@@ -48,7 +48,7 @@ Choose **Practice → Start family setup** on the host computer. Select the fami
 
 Choose one private parent password and store it safely. A parent uses it to sign in on each device for up to 90 days and separately unlock Parent HQ for up to 10 minutes. Sophie can use the signed-in device without knowing the password. Tap Exit before handing back the device. There is no email recovery. Setup is once per server and closes practice mode.
 
-Parents hold the actual USD, fund allowance, bounties and 10% weekly interest, and retain the 10% purchase tax. The app never transfers funds to or from an external bank. Purchases immediately debit the wallet. In Parents → Cash handoffs, mark the item price paid when you hand it over. This does not approve or charge the purchase again. Use wallet corrections to record adjustments with reasons. Check the budget periodically. $10 reinvested every week grows to roughly $1,420 after a year.
+Parents hold the actual USD, fund allowance, missions and 10% weekly interest, and retain the 10% purchase tax. The app never transfers funds to or from an external bank. Purchases immediately debit the wallet. In Parents → Cash handoffs, mark the item price paid when you hand it over. This does not approve or charge the purchase again. Use wallet corrections to record adjustments with reasons. Check the budget periodically. $10 reinvested every week grows to roughly $1,420 after a year.
 
 ### iPad installation
 
