@@ -1,3 +1,4 @@
+import { SchoolLink } from "./School.jsx";
 import { pausedPuzzle, wildBoss, lives } from "./camp.js";
 import { RegionCard, EggFind, Lifeline } from "./Camp.jsx";
 import React, { useState } from "react";
@@ -262,6 +263,7 @@ export function Wilds({
           {back}
           {resume}
         </div>
+        <SchoolLink s={s} nav={nav} />
         <div className="wild-games">
           {(grove ? groveGames : games).map(([name, icon, desc], i) => (
             <button key={name} onClick={() => start({ game: i })}>

@@ -228,7 +228,9 @@ export function CampMap({ s, now, nav, send, busy, payday, open }) {
       <div className="camp-head">
         <div>
           <h1>Starlands</h1>
-          <small>Base Camp · Payday on {payday}</small>
+          <small style={{ overflowWrap: "anywhere" }}>
+            {s.townName || "Base Camp"} · Payday on {payday}
+          </small>
         </div>
         <div className="camp-tools">
           <Balance c={c} open={open} />

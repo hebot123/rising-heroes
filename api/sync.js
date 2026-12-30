@@ -118,6 +118,7 @@ export default async function sync(req, res) {
         a.pass.length > 128
       )
         return fail(400, "Check the ledger and password.");
+      if (register && a.townName !== undefined) s.townName = a.townName;
       delete s.sharedProfile;
       delete s.fight;
       if (JSON.stringify(s).length > 200000)
@@ -142,10 +143,15 @@ export default async function sync(req, res) {
       }
     } else {
       try {
-        record = guild(root).get(familyId);
+        const circle = guild(root);
+        if (login) familyId = circle.resolve(familyId);
+        record = circle.get(familyId);
         if (!record.s) throw Error("No founding account");
       } catch {
-        return fail(403, "Check family ID and password.");
+        return fail(
+          403,
+          "Check your town name or Family ID and parent password.",
+        );
       }
     }
     const group = guild(root);
@@ -161,7 +167,12 @@ export default async function sync(req, res) {
           record.digest,
         )
       )
-        return fail(403, "Check your parent password.");
+        return fail(
+          403,
+          login
+            ? "Check your town name or Family ID and parent password."
+            : "Check your parent password.",
+        );
     }
     const session =
       boot || login ? issue(secret, "device", now + 90 * DAY) : a.session;

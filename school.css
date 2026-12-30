@@ -1,0 +1,212 @@
+.school-admin,
+.word-quest,
+.school-link {
+  overflow-wrap: anywhere;
+}
+.school-admin form,
+.word-card form {
+  display: grid;
+  gap: 15px;
+  margin-top: 12px;
+}
+.school-admin small,
+.word-card small {
+  color: var(--muted);
+}
+.school-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.school-info {
+  background: #f2f8ec;
+  color: #225446;
+  padding: 14px 18px;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+.school-fields,
+.word-options {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+}
+.school-fields label {
+  align-content: start;
+  min-width: 0;
+}
+.school-fields textarea {
+  min-width: 0;
+}
+.school-link,
+.word-banner {
+  background:
+    linear-gradient(90deg, #07372fee, #124538b8 60%, #0643325e),
+    url("/grove.webp") center 53% / cover;
+  color: white;
+  width: 100%;
+  border-radius: 24px;
+  padding: 18px 24px;
+  margin: 12px 0 20px;
+}
+.school-link {
+  text-align: left;
+  gap: 16px;
+}
+.school-link span {
+  flex: 1;
+  min-width: 0;
+}
+.school-link b {
+  font: 600 26px var(--font);
+}
+.school-link small,
+.word-banner small {
+  display: block;
+  color: #ffedab;
+  font-size: 16px;
+}
+.word-quest {
+  max-width: 900px;
+  margin: 14px auto;
+}
+.word-banner {
+  padding: 24px 28px;
+}
+.word-banner p,
+.school-info p {
+  margin: 6px 0;
+  color: inherit;
+}
+.word-path {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.word-path span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  background: #123d35;
+  border: 2px dashed #abe4c8;
+}
+.word-path .here {
+  color: #45331e;
+  background: #ffdf96;
+  border: 3px solid white;
+}
+.word-path .won {
+  background: #136354;
+  color: #ffdf81;
+  border: 2px solid #ffdf81;
+}
+.word-card {
+  max-width: 680px;
+  margin: auto;
+  text-align: center;
+}
+.word-card h2,
+.word-card .school-buttons {
+  justify-content: center;
+}
+.word-card form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.word-card p,
+.word-card .school-buttons {
+  margin: 0;
+}
+.word-card label {
+  text-align: left;
+}
+.word-card input {
+  text-align: center;
+  font-size: 24px;
+}
+.word-options button[aria-pressed="true"] {
+  background: #6332a9;
+  color: white;
+}
+.word-built,
+.word-answer {
+  font: 600 clamp(26px, 5vw, 38px) var(--font);
+  color: #18544c;
+  padding: 14px;
+  background: #ebf8f1;
+  border-radius: 18px;
+  margin: 10px 0;
+}
+.word-built {
+  white-space: pre-wrap;
+  letter-spacing: 0.15em;
+  margin: 0;
+}
+.rune-tiles {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.rune-tiles button {
+  font: 600 28px var(--font);
+  padding: 0;
+  min-width: 46px;
+  height: 50px;
+  border-radius: 12px;
+  background: #ffdfa1;
+  color: #653d20;
+  box-shadow: 0 4px #c58445;
+}
+.rune-tiles button:disabled {
+  opacity: 0.25;
+}
+.word-card .wild-correct strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 500px) {
+  .word-banner,
+  .school-link {
+    padding: 16px;
+  }
+  .word-path {
+    gap: 8px;
+  }
+  .word-card {
+    padding: 15px;
+  }
+}
+.word-card > .school-buttons {
+  margin-top: 16px;
+}
+.school-info summary {
+  cursor: pointer;
+}
+.school-info details p {
+  font-size: 16px;
+}
+.word-speaker {
+  min-height: 78px;
+  padding: 14px 30px;
+  border-radius: 26px;
+  background: #206453;
+  color: white;
+  box-shadow: 0 5px #154539;
+  font: 600 23px var(--font);
+}
+.word-path progress {
+  width: 100%;
+  accent-color: #ffdb7d;
+}
+.word-quest .wild-games {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 540px) {
+  .word-quest .wild-games {
+    grid-template-columns: 1fr;
+  }
+}

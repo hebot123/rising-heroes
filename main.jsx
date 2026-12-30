@@ -41,6 +41,7 @@ import {
 import "@fontsource-variable/nunito";
 import "@fontsource-variable/fredoka";
 import "./style.css";
+import { Homework, SchoolLink, WordQuest } from "./School.jsx";
 import "./camp.css";
 import { CampMap, CampPage, campPages, EarnCoins } from "./Camp.jsx";
 import Art from "./Art";
@@ -327,6 +328,7 @@ function App() {
   const { s, demo, parent, key, localOnly } = payload,
     now = Date.now() + offset.current;
   function nav(p) {
+    tell("");
     close();
     if (page === "Parents" && !demo && p !== page) send({ type: "lock" }, p);
     else go(p);
@@ -508,7 +510,9 @@ function App() {
       </header>
       <main className="wrap">
         {!modal && warning}
-        {campPages.includes(page) ? (
+        {page === "Word Quest" ? (
+          <WordQuest {...{ s, nav, send, busy, now }} />
+        ) : campPages.includes(page) ? (
           <CampPage key={page} {...{ page, s, nav, send, busy, now, open }} />
         ) : [
             "Hero",
@@ -532,6 +536,7 @@ function App() {
               payday={pay.toFormat("cccc")}
             />
             <Paths s={s} nav={nav} />
+            <SchoolLink s={s} nav={nav} />
             <Adventure s={s} open={open} />
             {moneyCards}
             {s.wishes.some((w) => w.alert) && (
@@ -841,15 +846,15 @@ function App() {
                   {onDevice &&
                     (payload.cloud ? (
                       <p>
-                        Automatic sync is on. Changes save as you go. This
-                        device checks for updates every two minutes while the
-                        app is open.
+                        {s.townName && <b>{s.townName} · </b>}Automatic sync is
+                        on. Changes save as you go. This device checks for
+                        updates every two minutes while the app is open.
                       </p>
                     ) : (
                       <>
                         <p>
                           {demo
-                            ? "New family? Choose Family setup, then create a sync account in Guild Masters. Already registered? Join with your Family ID and password."
+                            ? "New family? Choose Family setup, then create a sync account in Guild Masters. Already registered? Join with your town name or Family ID and parent password."
                             : "Create a private sync account from this browser to keep your progress across devices. No invitation needed."}
                         </p>
                         <div className="actions">
@@ -867,6 +872,11 @@ function App() {
                         </div>
                       </>
                     ))}
+                  {payload.cloud && (
+                    <button onClick={() => open("Family or town name")}>
+                      {s.townName ? "Change town name" : "Set town name"}
+                    </button>
+                  )}
                   {!demo && (
                     <div className="actions">
                       <button onClick={() => downloadBackup(s)}>
@@ -883,6 +893,10 @@ function App() {
                     </button>
                   )}
                 </section>
+                <Homework
+                  key={s.school?.id || "empty"}
+                  {...{ s, send, busy }}
+                />
                 <Guild s={s} g={payload.guild} manage send={send} />
                 <div className="columns">
                   <section>
@@ -985,15 +999,43 @@ function App() {
       {modal && (
         <Modal title={title} close={close} key={title}>
           {warning}
+          {title === "Family or town name" && (
+            <form
+              onSubmit={(e) =>
+                send(
+                  { type: "renameTown", ...dataOf(e) },
+                  null,
+                  "Town name saved!",
+                )
+              }
+            >
+              <Field
+                title="Family or town name"
+                name="townName"
+                max={32}
+                value={s.townName || ""}
+              />
+              <p>
+                Choose a unique nickname, 3–32 characters. Use it with your
+                parent password to join on another device. Your Family ID still
+                works.
+              </p>
+              <button className="primary" disabled={busy}>
+                Save town name
+              </button>
+            </form>
+          )}
           {title === "Save your Family ID" && (
             <>
               <p>
-                Automatic sync is on. Keep this ID to sign in on another device.
+                Automatic sync is on for {s.townName || "your town"}. Keep this
+                ID as a backup.
               </p>
               <strong style={{ userSelect: "all" }}>{item}</strong>
               <p>
-                Choose Join synced town and enter this ID and your parent
-                password. You can find the ID again in Guild Masters.
+                Choose Join synced town and enter your town name or this ID with
+                your parent password. You can find the ID again in Guild
+                Masters.
               </p>
               <button className="primary" onClick={close}>
                 Done
@@ -1197,24 +1239,37 @@ function App() {
                 }
               >
                 {title === "Create sync account" ? (
-                  <p>
-                    Enter your current parent password to save this town,
-                    including the {usd(s.wallet)} wallet, to private cloud
-                    storage. You’ll get a Family ID. Adding friends is optional
-                    and separate.
-                  </p>
+                  <>
+                    <Field
+                      name="townName"
+                      title="Family or town name"
+                      max={32}
+                      value={s.townName || ""}
+                    />
+                    <small>
+                      Pick a unique nickname like Maple Hollow. Use 3–32
+                      characters. This name lets your family join on other
+                      devices.
+                    </small>
+                    <p>
+                      Enter your current parent password to save this town,
+                      including the {usd(s.wallet)} wallet, to private cloud
+                      storage. You’ll get a Family ID. Adding friends is
+                      optional and separate.
+                    </p>
+                  </>
                 ) : (
                   <>
                     <Field
                       name="familyId"
-                      title="Family ID (leave blank for founding family)"
-                      required={false}
+                      title="Family or town name, or Family ID"
                     />
                     <p>
-                      Only use this for your own family. Friend codes go in
-                      Family connections after registration. This device will
-                      use the shared balances. Local records stay separate and
-                      won’t be merged.
+                      Use your family’s name or ID. The original founding
+                      account can use home. Friend codes go in Family
+                      connections after registration. This device will use the
+                      shared balances. Local records stay separate and won’t be
+                      merged.
                     </p>
                   </>
                 )}
@@ -1378,6 +1433,16 @@ function Setup({ send, localOnly, open }) {
           max={128}
         />
       )}
+      <Field
+        name="townName"
+        title="Family or town name (optional)"
+        required={false}
+        max={32}
+      />
+      <small>
+        Choose a nickname like Maple Hollow. You can use this name to join on
+        another device when you create a sync account.
+      </small>
       <label>
         Family time zone
         <select name="zone" value={zone} onChange={(e) => set(e.target.value)}>

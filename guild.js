@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { requireThat as check, stars, act, DAY } from "./ledger.js";
+import { requireThat as check, stars, act, DAY, townName } from "./ledger.js";
 import { award, kit, traits, bosses, levels, pets, tiers } from "./heroes.js";
 import { games, groveGames, lands } from "./puzzles.js";
 const groupName = (i) => (i >= 8 ? games[i - 8][0] : bosses[i][1]);
@@ -124,7 +124,26 @@ export function guild(root) {
     g.bonds.push({ key: uid(), pair: [inv.owner, id], ok: false });
     get(inv.owner).s.rev++;
   }
+  function resolve(input) {
+    const raw = String(input).trim().toLowerCase();
+    if (Object.hasOwn(all, raw)) return raw;
+    const key = townName(input).toLowerCase();
+    return Object.keys(all).find(
+      (id) => all[id].s?.townName?.toLowerCase() === key,
+    );
+  }
+  function uniqueName(value, owner) {
+    const name = townName(value);
+    const match = resolve(name);
+    check(
+      !match || match === owner,
+      "This name is taken. Try adding a favorite number or another word.",
+    );
+    return name;
+  }
   function register(record) {
+    if (record.s.townName !== undefined)
+      record.s.townName = uniqueName(record.s.townName);
     check(Object.keys(all).length < 16, "This private circle is full.");
     const id = uid();
     check(!Object.hasOwn(all, id), "Please retry registration.");
@@ -170,6 +189,10 @@ export function guild(root) {
       g.teams = g.teams.filter((x) => x !== t);
     }
     switch (a.type) {
+      case "renameTown":
+        admin();
+        s.townName = uniqueName(a.townName, id);
+        break;
       case "invite":
         admin();
         g.invites = g.invites.filter((x) => x.owner !== id && x.until > now);
@@ -344,5 +367,5 @@ export function guild(root) {
       }
     }
   }
-  return { get, register, view, run };
+  return { get, register, view, run, resolve };
 }

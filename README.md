@@ -6,6 +6,16 @@
 
 Each family has one hero and a separate wallet. My hero lets a child write a bio, choose a companion and display earned badges. Guild Masters sets the difficulty. Solo boss battles need 18 of 20 correct, or 11 of 12 for a single times table. The last boss unlocks after the other seven at the same difficulty. Bosses award stars, badges and gear only.
 
+### School homework
+
+In **Parents → Homework**, save one active list of up to 60 distinct words. Paste spelling words on separate lines or separate them with commas. Enter vocabulary as one pair per line, such as `habitat = the place where an animal lives`. Words without a definition still appear in both spelling activities. Editing preserves counts for unchanged entries. Saving a new list replaces the previous list and clears its practice history.
+
+Open **Word Quest** from Base Camp or either game room. Rune scramble uses letter tiles, Owl post practices recall, and Clue keeper uses the supplied meanings. The first round each day earns three stars and counts toward the daily puzzle activity and Guardian Grove card. Lists and practice counts stay within the family.
+
+**Spelling Test** reads each spelling word aloud with the device’s English voice. When the spelling box is empty, it uses all vocabulary words. Tap Hear word, type an answer and check it. Use Hear again for a replay. The first attempt counts toward the test score. Parents can see the most recent completed test and missed words under Homework.
+
+Run `npm run build:pages` and `node tests/school.mjs` to check the homework flow. Include `school.js` in sync deployments.
+
 ### Base Camp
 
 Tap the board for five daily adventures. Each one pays 5 Adventure Coins once per day in your family’s time zone. Three in one day unlock a bonus card. You can tap toys to play and drag furniture into place. Select an item from the basket if another toy covers it.
@@ -69,8 +79,8 @@ Open the link in a regular browser tab. If installing a Home Screen copy, open t
 ### Automatic sync
 
 1. On the one device with the correct balances, open Guild Masters. If starting fresh, use **Practice → Start family setup**. You can also restore a backup there before creating a town.
-2. In Guild Masters choose **Create sync account** and enter your existing parent password. Save the Family ID shown on screen. No invitation is needed. Registration does not connect your family with anyone.
-3. On each other device, open **Parents → Join synced town**. Enter your Family ID and parent password. If there is already a separate town on that device, unlock Guild Masters there and download a backup first. Joining switches to the shared town without merging local records.
+2. In Guild Masters choose **Create sync account**, pick a unique town nickname and enter your existing parent password. Save the Family ID as a backup. Existing accounts can choose **Set town name** or **Change town name** in Guild Masters. Registration does not connect your family with anyone.
+3. On each other device, open **Parents → Join synced town**. Enter the town name or Family ID and your parent password. Capitalization does not matter for town names. The original founding account can use `home`. If there is already a separate town on that device, unlock Guild Masters there and download a backup first. Joining switches to the shared town without merging local records.
 4. Look for **Auto-sync** at the bottom. Each confirmed change saves immediately. The app checks on open, on return and every two minutes while visible outside a dialog. Use **Sync now** for an immediate check. If a change conflicts, sync and check the balance before retrying. Synced towns need a connection. Allowances, maturity and reminders catch up when connected. No push service runs while closed in this edition.
 
 ### Local storage and backups

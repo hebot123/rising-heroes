@@ -1,3 +1,4 @@
+import { schoolAction } from "./school.js";
 import { campAction, discover, earnRegion } from "./camp.js";
 import { expedition } from "./wild.js";
 import { DateTime } from "luxon";
@@ -48,7 +49,23 @@ export const period = (s, task, t) =>
     ? local(s, t).startOf("week").toISODate()
     : dateKey(s, t);
 export const finished = (s, task, t) => task.last === period(s, task, t);
-export function create({ zone, first, opening }, now) {
+export function townName(value) {
+  requireThat(typeof value === "string", "Choose a family or town name.");
+  const name = value
+    .normalize("NFKC")
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/’/g, "'");
+  requireThat(
+    name.length >= 3 &&
+      name.length <= 32 &&
+      /^[\p{L}\p{N}][\p{L}\p{M}\p{N} '&-]*$/u.test(name) &&
+      !/^(home|[0-9a-f]{18})$/i.test(name),
+    "Choose a name with 3–32 letters, numbers, spaces, apostrophes, & or hyphens. Home and Family IDs are reserved.",
+  );
+  return name;
+}
+export function create({ zone, first, opening, townName: preferred }, now) {
   const start = DateTime.fromISO(first, { zone });
   requireThat(
     start.isValid &&
@@ -59,6 +76,7 @@ export function create({ zone, first, opening }, now) {
   const s = {
     zone,
     next: first,
+    ...(preferred?.trim() ? { townName: townName(preferred) } : {}),
     wallet: 0,
     tasks: ["Make my bed", "Brush my teeth"].map((name, i) => ({
       id: "starter" + i,
@@ -143,6 +161,7 @@ export function tick(s, now) {
     }
 }
 export const parentActions = [
+  "setSchool",
   "addTask",
   "editTask",
   "removeTask",
@@ -181,6 +200,13 @@ export function act(s, a, now, parent = false) {
     });
   };
   switch (type) {
+    case "setSchool":
+    case "wordStart":
+    case "wordStop":
+    case "wordCheck":
+    case "wordNext":
+      schoolAction(s, a, dateKey(s, now));
+      break;
     case "groveStart":
     case "groveAnswer":
     case "wildStart":
