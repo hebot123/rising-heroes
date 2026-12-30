@@ -220,6 +220,11 @@ try {
       .locator(".battle h3")
       .getAttribute("data-question");
     const [x, y] = question.split(" × ").map(Number);
+    if (x === 7 && y === 7) {
+      await see(p, "Each row has 7 gems. How many gems are there in all?");
+      assert.equal(await p.locator(".array-garden button").count(), 7);
+      assert.equal(await p.locator(".array-garden i").count(), 49);
+    }
     await p.getByLabel("Answer", { exact: true }).fill(String(x * y));
     await click(p, "Check answer");
     await see(p, "Correct!");

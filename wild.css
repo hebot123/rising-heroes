@@ -381,9 +381,6 @@
   );
   clip-path: polygon(27% 5%, 73% 5%, 95% 42%, 50% 98%, 5% 42%);
 }
-.array-garden button:nth-child(n + 6) i {
-  filter: hue-rotate(52deg);
-}
 .math-objects,
 .time-pair {
   display: flex;

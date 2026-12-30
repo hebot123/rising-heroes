@@ -117,12 +117,7 @@ export function MathScene({ question: q }) {
   let title = q.split("\n\n").at(-1),
     pic;
   if (equation && q.includes("×")) {
-    title =
-      "A dragon guards " +
-      x +
-      " rows of gems. Each row holds " +
-      y +
-      ". How many gems are there?";
+    title = `Each row has ${y} ${y === 1 ? "gem" : "gems"}. How many gems are there in all?`;
     pic = <ArrayGarden rows={x} cols={y} />;
     if (y > 0 && y <= 9 && x <= 9 && (x + y) % 3 === 0) {
       title =
@@ -135,7 +130,8 @@ export function MathScene({ question: q }) {
       title =
         "Every chest holds " +
         y +
-        " gems. Some are still locked. How many gems are in all " +
+        (y === 1 ? " gem." : " gems.") +
+        " How many gems are in all " +
         x +
         " chests?";
       pic = (
@@ -145,11 +141,6 @@ export function MathScene({ question: q }) {
           ))}
         </div>
       );
-    } else if (y > 0 && x > 5) {
-      title =
-        "The first 5 rows are blue. Every row has " +
-        y +
-        " gems. How many gems are in both colors together?";
     }
   } else if (q.includes("bikes with")) {
     pic = (
