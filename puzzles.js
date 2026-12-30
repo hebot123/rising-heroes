@@ -144,6 +144,170 @@ export function walk(p, moves) {
   }
   return visited;
 }
+import { passages } from "./grade3.js";
+export const groveGames = [
+  ["Acorn Rush", "🐿️", "Hit the target sum"],
+  ["Dragon Orchard", "🍎", "Count equal groups"],
+  ["Otter Picnic", "🦦", "Share the catch equally"],
+  ["Spell Forge", "🪄", "Build a word from clues"],
+  ["Moon Bakery", "🥧", "Serve fractions of a pie"],
+  ["Story Sleuth", "🦉", "Find clues in a story"],
+  ["Pocket Change", "🪙", "Make change at the market"],
+];
+const spellings = [
+  ["forest", "A place full of trees", "🌲"],
+  ["bridge", "Cross the river on this", "🌉"],
+  ["shield", "A knight uses this for protection", "🛡️"],
+  ["garden", "A place to grow flowers", "🌻"],
+  ["castle", "A royal home with towers", "🏰"],
+  ["dragon", "A creature that breathes fire", "🐲"],
+  ["rocket", "A vehicle that flies into space", "🚀"],
+  ["island", "Land surrounded by water", "🏝️"],
+  ["basket", "A woven container with a handle", "🧺"],
+  ["winter", "The coldest season", "❄️"],
+  ["rabbit", "A hopping animal with long ears", "🐰"],
+  ["school", "Where you go to learn", "🏫"],
+];
+function grovePuzzle(r, rand, mix) {
+  const kind = r.land,
+    d = r.difficulty;
+  const base = { kind, title: groveGames[kind][0] };
+  const numbers = (n, k = 1) =>
+    Array.from({ length: n }, (_, i) => String(i + k));
+  const pick = (n, other) => ({
+    ...base,
+    ...other,
+    type: "pick",
+    choices: mix([n, n + 1, n - 1, n + 3].map(String)),
+    answer: [String(n)],
+  });
+  if (kind === 0) {
+    const count = d >= 3 ? 3 : 2,
+      values = mix(numbers(10, 2))
+        .slice(0, 7)
+        .map((v) => String(+v + (d - 1) * 10));
+    const answer = values.slice(0, count),
+      target = answer.reduce((a, v) => a + Number(v), 0);
+    return {
+      ...base,
+      type: "sum",
+      q:
+        "Pick " +
+        count +
+        " different baskets to collect exactly " +
+        target +
+        " acorns.",
+      choices: mix(values),
+      target,
+      answer,
+      hint: "Subtract one basket from the target to see how many more you need.",
+      why: "One way is " + answer.join(" + ") + " = " + target + ".",
+    };
+  }
+  if (kind === 1) {
+    const rows = 2 + rand(2 + d),
+      cols = 2 + rand(4 + d);
+    return pick(rows * cols, {
+      rows,
+      cols,
+      q: "Each tree grows the same number of apples. How many apples can the dragon pick?",
+      hint: "Count one tree, then count by that number.",
+      why: rows + " trees × " + cols + " apples = " + rows * cols + " apples.",
+    });
+  }
+  if (kind === 2) {
+    const groups = 2 + rand(2 + d),
+      n = 2 + rand(4 + d);
+    return pick(n, {
+      groups,
+      total: groups * n,
+      q:
+        "Share " +
+        groups * n +
+        " fish equally among " +
+        groups +
+        " otters. How many fish does each get?",
+      hint: "Try multiplying the number of otters by each choice.",
+      why: groups * n + " ÷ " + groups + " = " + n + " fish per otter.",
+    });
+  }
+  const offset = Array.from(r.seed).reduce(
+    (a, c) => (a * 31 + c.charCodeAt(0)) >>> 0,
+    0,
+  );
+  if (kind === 3) {
+    const [word, q, art] = spellings[(offset + r.step) % spellings.length];
+    const answer = word.toUpperCase().split("");
+    return {
+      ...base,
+      type: "spell",
+      art,
+      q: q + ". Tap the letters in order. You can reuse letters.",
+      choices: mix([...new Set(answer)]),
+      answer,
+      hint: "Start with " + answer[0] + ".",
+      why: "The word is " + word + ".",
+    };
+  }
+  if (kind === 4) {
+    const parts = [3, 4, 6, 8][rand(4)],
+      n = 1 + rand(parts - 1);
+    return {
+      ...base,
+      type: "pie",
+      parts,
+      q:
+        "Serve " +
+        n +
+        "/" +
+        parts +
+        " of the pie. Tap that many different slices.",
+      choices: numbers(parts),
+      answer: numbers(n),
+      hint: "The bottom number counts all the equal slices.",
+      why:
+        n + " out of " + parts + " equal slices make " + n + "/" + parts + ".",
+    };
+  }
+  if (kind === 5) {
+    const row = passages[(offset + r.step) % passages.length];
+    const [q, a, b, c, why] = row[1 + rand(4)];
+    return {
+      ...base,
+      type: "pick",
+      story: row[0],
+      q,
+      choices: mix([a, b, c]),
+      answer: [a],
+      hint: "Read the passage again. Which choice fits the details?",
+      why,
+    };
+  }
+  const cost = 20 + rand(76),
+    target = 100 - cost;
+  const choices = ["25", "10", "5", "1"],
+    answer = [];
+  let left = target;
+  for (const v of choices)
+    while (left >= +v) {
+      left -= +v;
+      answer.push(v);
+    }
+  return {
+    ...base,
+    type: "market",
+    cost,
+    target,
+    answer,
+    choices,
+    q:
+      "A customer pays $1 for a " +
+      cost +
+      "¢ snack. Tap coins to give the right change.",
+    hint: "One dollar is 100 cents.",
+    why: "100¢ − " + cost + "¢ = " + target + "¢.",
+  };
+}
 export function puzzle(r) {
   let seed = 0;
   for (const c of r.seed + "#" + r.step)
@@ -160,6 +324,7 @@ export function puzzle(r) {
     }
     return a;
   };
+  if (r.grove) return grovePuzzle(r, rand, mix);
   const list = (n, f) => Array.from({ length: n }, (_, i) => f(i));
   const d = r.difficulty,
     i = r.step,
@@ -582,7 +747,12 @@ export function solves(p, values) {
       path.includes(p.stop)
     );
   }
-  if (p.type === "bridge")
+  if (p.type === "pie")
+    return (
+      new Set(values).size === values.length &&
+      values.length === p.answer.length
+    );
+  if (p.type === "sum" || p.type === "bridge")
     return (
       new Set(values).size === values.length &&
       values.length === p.answer.length &&

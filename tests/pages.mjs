@@ -233,7 +233,7 @@ try {
   await click(p, "Back to trail");
   await click(p, "🏅 7");
   await see(p, "Question 1 of 12");
-  await click(p, "Back to camp");
+  await p.locator("nav").getByRole("button", { name: "Base Camp" }).click();
   await click(p, "Practice");
   await click(p, "Skip 1 week");
   await see(p, "$32.50");

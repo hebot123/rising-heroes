@@ -94,7 +94,7 @@ try {
   await click("Save again for a week");
   await click(/Lock .* for 7 days/);
   await see("locked");
-  await click("Today");
+  await click("Base Camp");
   assert.equal(await p.locator(".balance.gold").count(), 0);
   await click("Wallet");
   assert.equal(await p.locator(".balance.gold").count(), 0);

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { requireThat as check, stars, act, DAY } from "./ledger.js";
 import { award, kit, traits, bosses, levels, pets, tiers } from "./heroes.js";
-import { games, lands } from "./puzzles.js";
+import { games, groveGames, lands } from "./puzzles.js";
 const groupName = (i) => (i >= 8 ? games[i - 8][0] : bosses[i][1]);
 const uid = () => randomBytes(9).toString("hex");
 export const presets = [
@@ -62,6 +62,7 @@ export function guild(root) {
             ].includes(k) ||
             /^Table ([1-9]|1[0-2])$/.test(k) ||
             lands.some((l) => k === l[4]) ||
+            groveGames.some((g) => k === g[0] + " Ace") ||
             games.some(
               (g) => k === g[0] + " Ace" || k === "Guild victory · " + g[0],
             ) ||

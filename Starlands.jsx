@@ -516,6 +516,7 @@ function Arena(props) {
   if (trail === null)
     return (
       <>
+        <Wilds {...props} grove />
         <div className="grove-summary">
           <div>
             <b>Grade 3 · {tiers[tier]}</b>
@@ -786,6 +787,8 @@ export function Starlands(props) {
           {
             {
               Arena: "Guardian Grove",
+              GrovePlay: "Guardian Grove",
+              GroveGames: "Guardian Grove",
               Wilds: "Thinking Wilds",
               WildPlay: "Thinking Wilds",
               Hero: "My hero",
@@ -797,9 +800,11 @@ export function Starlands(props) {
             }[page]
           }
         </h1>
-        <button onClick={() => nav("Today")}>Back to camp</button>
+        <button onClick={() => nav("Today")}>Back to Base Camp</button>
       </div>
-      {page === "Wilds" || page === "WildPlay" ? (
+      {page === "GrovePlay" || page === "GroveGames" ? (
+        <Wilds {...props} grove />
+      ) : page === "Wilds" || page === "WildPlay" ? (
         <Wilds {...props} />
       ) : page === "Hero" ? (
         <Hero {...props} />

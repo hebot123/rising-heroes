@@ -110,3 +110,31 @@ test("Approved game teams only share completion and need every hero", () => {
   }
   assert.ok(!JSON.stringify(g.view(other, false)).includes("stats"));
 });
+test("Grove arcade has independent rewards and no wallet or trail changes", () => {
+  const s = hero();
+  function play(data) {
+    run(s, { type: "groveStart", ...data });
+    while (s.groveArcade.round) {
+      const r = s.groveArcade.round,
+        p = puzzle(r);
+      assert.ok(solves(p, p.answer));
+      run(s, {
+        type: "groveAnswer",
+        target: r.id,
+        step: r.step,
+        values: p.answer,
+      });
+    }
+    return s.groveArcade.result.earned;
+  }
+  assert.equal(play({ daily: true }), 2);
+  assert.equal(play({ daily: true }), 0);
+  assert.equal(finish(s, { daily: true }).earned, 2);
+  for (let game = 0; game < 7; game++) {
+    assert.equal(play({ game }), 3);
+    assert.equal(play({ game }), 0);
+  }
+  assert.equal(s.wallet, 1500);
+  assert.equal(s.grove3, undefined);
+  assert.equal(s.wild.wins.length, 0);
+});

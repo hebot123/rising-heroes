@@ -1,4 +1,4 @@
-import { lands, games, puzzle, solves } from "./puzzles.js";
+import { lands, games, groveGames, puzzle, solves } from "./puzzles.js";
 import { xp, traits } from "./heroes.js";
 
 export function unlocked(w, land, level) {
@@ -21,15 +21,24 @@ export function expedition(s, a, day) {
   const check = (ok, msg = "Open this challenge again.") => {
     if (!ok) throw Error(msg);
   };
-  const w = (s.wild ??= { levels: {}, stats: {}, wins: [] });
-  if (a.type === "wildStart") {
+  const grove = a.type === "groveStart" || a.type === "groveAnswer";
+  const catalog = grove ? groveGames : games;
+  const w = (s[grove ? "groveArcade" : "wild"] ??= {
+    levels: {},
+    stats: {},
+    wins: [],
+  });
+  if (a.type === "wildStart" || a.type === "groveStart") {
     const daily = a.daily === true,
       game = a.game ?? null,
       team = a.team || null;
+    if (grove) check(!team && (daily || game !== null));
     const land = daily
       ? dailyKind(day)
       : game !== null
-        ? games[game]?.[3]
+        ? grove
+          ? game
+          : games[game]?.[3]
         : a.land;
     const level = daily ? 2 : game !== null ? 2 : a.level;
     check(!daily || (game === null && !team));
@@ -37,11 +46,12 @@ export function expedition(s, a, day) {
     check(
       game === null
         ? daily || unlocked(w, land, level)
-        : Number.isInteger(game) && !!games[game],
+        : Number.isInteger(game) && !!catalog[game],
       "Complete the earlier challenges first.",
     );
     const seed = daily ? day : team || a.id;
     w.round = {
+      grove,
       id: a.id,
       seed,
       land,
@@ -101,7 +111,7 @@ export function expedition(s, a, day) {
     if (!r.team && !w.wins.includes(r.game)) {
       w.wins.push(r.game);
       earned = 3;
-      badge = games[r.game][0] + " Ace";
+      badge = catalog[r.game][0] + " Ace";
     }
   } else if (r.level > (w.levels[r.land] || 0)) {
     w.levels[r.land] = r.level;

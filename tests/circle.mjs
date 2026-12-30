@@ -133,3 +133,21 @@ for (const [f, wallet] of [
   assert.ok(!JSON.stringify(p.guild).includes("stats"));
 }
 console.log("Wilds team game and wallet isolation passed.");
+for (const daily of [true, false]) {
+  const start = await a("groveStart", daily ? { daily } : { game: 4 });
+  let round = start.s.groveArcade.round;
+  while (round) {
+    const data = await a("groveAnswer", {
+      target: round.id,
+      step: round.step,
+      values: puzzle(round).answer,
+    });
+    round = data.s.groveArcade.round;
+    if (!round) assert.equal(data.s.groveArcade.result.earned, daily ? 2 : 3);
+  }
+}
+const finalTown = (await a("state")).s;
+assert.equal(finalTown.wallet, 1234);
+assert.ok(finalTown.badges.includes("Moon Bakery Ace"));
+assert.ok(!(await b("state")).s.groveArcade);
+console.log("Synced Guardian Grove daily puzzle and Game Room passed.");

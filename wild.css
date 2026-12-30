@@ -559,3 +559,35 @@
   font-size: 17px;
   color: #512706;
 }
+.moon-pie {
+  display: block;
+  width: min(100%, 260px);
+  margin: 12px auto;
+  background: #b86928;
+  border-radius: 50%;
+  box-shadow: 0 5px #7b3d21;
+}
+.moon-pie g {
+  cursor: pointer;
+}
+.moon-pie g:focus-visible path {
+  stroke: #156f78;
+}
+.grove-story {
+  max-width: 520px;
+  margin: 12px auto;
+  padding: 18px;
+  text-align: left;
+  background: #fff4da;
+  border-radius: 16px;
+  color: #3e3155;
+}
+.grove-resume {
+  margin-bottom: 16px;
+}
+@media (max-width: 420px) {
+  header nav button {
+    font-size: 12px;
+    padding: 6px 3px;
+  }
+}

@@ -11,7 +11,17 @@ import {
   Gamepad2,
   Compass,
 } from "lucide-react";
-import { puzzle, lands, levelNames, games, walk, solves } from "./puzzles";
+import { GardenPlot } from "./MathScene";
+import { trails } from "./grade3";
+import {
+  puzzle,
+  lands,
+  levelNames,
+  games,
+  walk,
+  solves,
+  groveGames,
+} from "./puzzles";
 import { unlocked, dailyKind } from "./wild";
 import { dateKey } from "./ledger";
 import "./wild.css";
@@ -26,7 +36,12 @@ const pins = [
   [50, 86],
   [50, 24],
 ];
-const titleOf = (r) => (r.game != null ? games[r.game][0] : lands[r.land][0]);
+const titleOf = (r) =>
+  r.grove
+    ? groveGames[r.land][0]
+    : r.game != null
+      ? games[r.game][0]
+      : lands[r.land][0];
 const stageOf = (r) =>
   r.team
     ? "Team expedition"
@@ -107,27 +122,39 @@ function restartData(r) {
     team: r.team,
   };
 }
-export function Wilds({ s, nav, send, open, busy, now, page, g }) {
+export function Wilds({
+  s,
+  nav,
+  send,
+  open,
+  busy,
+  now,
+  page,
+  g,
+  grove = false,
+}) {
   const [view, set] = useState("map");
-  const w = s.wild || {},
+  const playPage = grove ? "GrovePlay" : "WildPlay";
+  const w = (grove ? s.groveArcade : s.wild) || {},
     r = w.round,
     result = w.result,
     levels = w.levels || {};
   const day = dateKey(s, now),
     wins = lands.slice(0, 7).filter((_, i) => levels[i] === 5).length;
   const show = (v) => {
+    if (grove) return nav(v === "games" ? "GroveGames" : "Arena");
     set(v);
     nav("Wilds");
   };
   const start = (data) => {
-    const action = { type: "wildStart", ...data };
+    const action = { type: grove ? "groveStart" : "wildStart", ...data };
     if (r) open("Start a new expedition?", action);
-    else send(action, "WildPlay");
+    else send(action, playPage);
   };
   const back = (
     <button onClick={() => show("map")}>
       <ArrowLeft size={18} />
-      Wilds map
+      {grove ? "Forest map" : "Wilds map"}
     </button>
   );
   const teamActive =
@@ -137,7 +164,7 @@ export function Wilds({ s, nav, send, open, busy, now, page, g }) {
         t.id === r.team &&
         t.members.some((m) => m.id === g.id && m.status === "ready"),
     );
-  if (page === "WildPlay" && r && teamActive)
+  if (page === playPage && r && teamActive)
     return (
       <>
         <div className="grove-tools">
@@ -150,7 +177,7 @@ export function Wilds({ s, nav, send, open, busy, now, page, g }) {
         <PuzzleBoard key={r.id + "-" + r.step} {...{ r, busy, send }} />
       </>
     );
-  if (page === "WildPlay" && result && !r) {
+  if (page === playPage && result && !r) {
     const next = result.game == null && !result.daily && result.level < 5;
     return (
       <section className="wild-finish">
@@ -213,11 +240,11 @@ export function Wilds({ s, nav, send, open, busy, now, page, g }) {
     );
   }
   const resume = r && teamActive && (
-    <button className="primary" onClick={() => nav("WildPlay")}>
+    <button className="primary" onClick={() => nav(playPage)}>
       Resume {titleOf(r)} · {r.step + 1}/{r.count}
     </button>
   );
-  if (view === "games")
+  if (grove ? page === "GroveGames" : view === "games")
     return (
       <>
         <div className="grove-tools">
@@ -225,7 +252,7 @@ export function Wilds({ s, nav, send, open, busy, now, page, g }) {
           {resume}
         </div>
         <div className="wild-games">
-          {games.map(([name, icon, desc], i) => (
+          {(grove ? groveGames : games).map(([name, icon, desc], i) => (
             <button key={name} onClick={() => start({ game: i })}>
               <span>{icon}</span>
               <b>{name}</b>
@@ -239,9 +266,25 @@ export function Wilds({ s, nav, send, open, busy, now, page, g }) {
           ))}
         </div>
         <p>
-          Play with friends from Guild hall. Market coins and supplies are
-          pretend.
+          {grove
+            ? "Earn 3 stars and a badge the first time you finish each game. All coins are pretend."
+            : "Play with friends from Guild hall. Market coins and supplies are pretend."}
         </p>
+      </>
+    );
+  if (grove)
+    return (
+      <>
+        <div className="wild-tabs">
+          <button onClick={() => start({ daily: true })}>
+            ☀️ Daily puzzle ·{" "}
+            {w.lastDaily === day ? "Solved" : trails[dailyKind(day)][1]}
+          </button>
+          <button onClick={() => show("games")}>
+            <Gamepad2 /> Game room
+          </button>
+        </div>
+        {resume && <div className="choices grove-resume">{resume}</div>}
       </>
     );
   if (Number.isInteger(view)) {
@@ -502,6 +545,11 @@ function PuzzleBoard({ r, send, busy }) {
   }
   function pick(v) {
     if (logic) return assign(v, slot);
+    if (type === "pie" || type === "sum") {
+      if (values.includes(v)) set(values.filter((x) => x !== v));
+      else if (type === "pie" || values.length < max) set([...values, v]);
+      return;
+    }
     if (type === "pick") set([v]);
     else if (values.length < max) set([...values, v]);
   }
@@ -511,13 +559,18 @@ function PuzzleBoard({ r, send, busy }) {
       : 0;
   const ready = logic
     ? values.length === max && values.every(Boolean)
-    : type === "market" || route || type === "island"
+    : type === "market" || route || type === "island" || type === "pie"
       ? values.length > 0
       : values.length === max;
   const submit = () =>
     send(
-      { type: "wildAnswer", target: r.id, step: r.step, values },
-      "WildPlay",
+      {
+        type: r.grove ? "groveAnswer" : "wildAnswer",
+        target: r.id,
+        step: r.step,
+        values,
+      },
+      r.grove ? "GrovePlay" : "WildPlay",
     );
   function checkAnswer() {
     // Leave the solved board in place until the player commits the answer.
@@ -539,7 +592,13 @@ function PuzzleBoard({ r, send, busy }) {
       </div>
       <h2>{p.title}</h2>
       <p className="wild-question">{p.q}</p>
+      {r.grove && (
+        <GrovePicture
+          {...{ p, values, total, pick, locked: busy || correct }}
+        />
+      )}
       {type === "pick" &&
+        !r.grove &&
         (p.x ? (
           <div className="wild-shields">
             <div>🐉　⚡　🏰</div>
@@ -576,7 +635,7 @@ function PuzzleBoard({ r, send, busy }) {
           {total} / {p.target} blocks · {values.length} / {max} planks
         </p>
       )}
-      {type === "market" && (
+      {type === "market" && !r.grove && (
         <div className="wild-art">
           {"🧺".repeat(p.stock)}
           <small>
@@ -674,7 +733,7 @@ function PuzzleBoard({ r, send, busy }) {
           </p>
         </>
       )}
-      {memory && !hidden ? (
+      {type === "pie" ? null : memory && !hidden ? (
         <button className="primary" onClick={() => hide(true)}>
           Hide and play
         </button>
@@ -690,14 +749,25 @@ function PuzzleBoard({ r, send, busy }) {
                 busy ||
                 (type === "bridge" && values.includes(v)) ||
                 (route && !walk(p, [...values, v])) ||
-                (!logic && type !== "pick" && values.length >= max)
+                (!logic &&
+                  type !== "pick" &&
+                  type !== "sum" &&
+                  values.length >= max)
               }
-              aria-pressed={type === "pick" && values[0] === v}
+              aria-pressed={
+                type === "sum"
+                  ? values.includes(v)
+                  : type === "pick" && values[0] === v
+              }
               onClick={() => pick(v)}
             >
-              {type === "market" ? "🪙 " : null}
+              {type === "sum" ? "🧺 " : type === "market" ? "🪙 " : null}
               {route ? v.replace("2", " ×2") : v}
-              {type === "island" ? " · " + p.prices[choices.indexOf(v)] : null}
+              {type === "island"
+                ? " · " + p.prices[choices.indexOf(v)]
+                : r.grove && type === "market"
+                  ? "¢"
+                  : null}
             </button>
           ))}
         </div>
@@ -776,4 +846,110 @@ function PuzzleBoard({ r, send, busy }) {
       )}
     </section>
   );
+}
+function GrovePicture({ p, values, total, pick, locked }) {
+  if (p.rows) return <GardenPlot rows={p.rows} cols={p.cols} />;
+  if (p.story) return <p className="grove-story">{p.story}</p>;
+  if (p.groups)
+    return (
+      <div className="wild-art">
+        <small>🐟 × {p.total}</small>
+        {strip(p.groups, (i) => (
+          <span key={i}>🦦</span>
+        ))}
+      </div>
+    );
+  if (p.type === "spell")
+    return (
+      <>
+        <div className="wild-art">{p.art}</div>
+        <div className="wild-seq">
+          {strip(p.answer.length, (i) => (
+            <span className="wild-hole" key={i}>
+              {values[i] || "_"}
+            </span>
+          ))}
+        </div>
+      </>
+    );
+  if (p.type === "sum")
+    return (
+      <div className="wild-art">
+        🐿️ {values.join(" + ") || "?"}
+        <small>
+          {total} of {p.target} acorns
+        </small>
+      </div>
+    );
+  if (p.type === "market")
+    return (
+      <div className="wild-art">
+        🍿 {p.cost}¢
+        <small>
+          Change · {values.join(" + ") || 0} = {total}¢
+        </small>
+      </div>
+    );
+  if (p.type === "pie") {
+    const point = (angle, r) => [
+      110 + r * Math.sin(angle),
+      110 - r * Math.cos(angle),
+    ];
+    const step = (2 * Math.PI) / p.parts;
+    return (
+      <>
+        <svg
+          className="moon-pie"
+          viewBox="0 0 220 220"
+          aria-label="Choose slices"
+        >
+          {p.choices.map((v, i) => {
+            const on = values.includes(v);
+            const [x, y] = point((i + 0.5) * step, 65);
+            return (
+              <g
+                role="button"
+                tabIndex={locked ? -1 : 0}
+                aria-label={"Slice " + v}
+                aria-pressed={on}
+                key={v}
+                onClick={() => !locked && pick(v)}
+                onKeyDown={(e) => {
+                  if (!locked && [" ", "Enter"].includes(e.key)) {
+                    e.preventDefault();
+                    pick(v);
+                  }
+                }}
+              >
+                <path
+                  d={
+                    "M110 110 L" +
+                    point(i * step, 101) +
+                    " A101 101 0 0 1 " +
+                    point((i + 1) * step, 101) +
+                    " Z"
+                  }
+                  stroke="#fff4dc"
+                  strokeWidth="4"
+                  fill={on ? "#653a9c" : "#f6bb5b"}
+                />
+                <text
+                  x={x}
+                  y={y + 6}
+                  textAnchor="middle"
+                  fill={on ? "white" : "#65380e"}
+                >
+                  {on ? "✓" : v}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        <small>
+          Served {values.length} of {p.parts} slices
+        </small>
+      </>
+    );
+  }
+  return null;
 }

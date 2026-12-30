@@ -60,7 +60,7 @@ function ArrayGarden({ rows, cols }) {
     </div>
   );
 }
-function GardenPlot({ rows, cols }) {
+export function GardenPlot({ rows, cols }) {
   const [marked, mark] = useState([]);
   return (
     <div className="orchard">

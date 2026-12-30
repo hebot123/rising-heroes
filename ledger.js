@@ -180,6 +180,8 @@ export function act(s, a, now, parent = false) {
     });
   };
   switch (type) {
+    case "groveStart":
+    case "groveAnswer":
     case "wildStart":
     case "wildAnswer":
       expedition(s, a, dateKey(s, now));

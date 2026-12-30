@@ -42,12 +42,14 @@ async function fit() {
     "horizontal overflow",
   );
 }
-async function solveRounds() {
+async function solveRounds(key = "wild") {
   await p.locator(".wild-puzzle").waitFor();
-  let r = (await town()).wild.round;
+  let r = (await town())[key].round;
   while (r) {
     const item = puzzle(r);
-    const choices = p.locator(".wild-options button");
+    const choices = p.locator(
+      item.type === "pie" ? ".moon-pie g" : ".wild-options button",
+    );
     await p.locator(".wild-puzzle").waitFor();
     if (r.step === 0)
       await shot(r.game == null ? "land" + r.land : "game" + r.game);
@@ -66,31 +68,49 @@ async function solveRounds() {
       await p.locator(".wild-puzzle .primary").click();
       await p.locator(".wild-feedback").waitFor();
       assert.equal(await p.locator(".wild-correct").count(), 0);
-      assert.equal((await town()).wild.round.misses, 1);
+      assert.equal((await town())[key].round.misses, 1);
     }
     for (const v of item.answer)
       await choices.nth(item.choices.indexOf(v)).click();
     await p.locator(".wild-puzzle .primary").click();
     await p.getByText("Correct!", { exact: true }).waitFor();
-    assert.equal((await town()).wild.round.step, r.step);
+    assert.equal((await town())[key].round.step, r.step);
     assert.equal(await p.locator(".wild-options button:enabled").count(), 0);
     assert.equal(await p.locator(".wild-feedback").count(), 0);
     await fit();
     if (r.game === 1 && r.step === 0) await shot("correct");
     await click(r.step + 1 === r.count ? "Submit" : "Next");
     await p.waitForFunction(
-      (step) =>
-        JSON.parse(sessionStorage.getItem("rising-heroes.practice.v1")).town
-          .wild.round?.step !== step,
-      r.step,
+      ([step, key]) =>
+        JSON.parse(sessionStorage.getItem("rising-heroes.practice.v1")).town[
+          key
+        ].round?.step !== step,
+      [r.step, key],
     );
-    r = (await town()).wild.round;
+    r = (await town())[key].round;
   }
   await p.locator(".wild-finish").waitFor();
-  await click("Wilds map");
+  await click(key === "wild" ? "Wilds map" : "Forest map");
 }
 try {
   await p.goto(url);
+  await click("Guardian Grove");
+  const initial = (await town()).wallet;
+  await click(/Daily puzzle/);
+  await solveRounds("groveArcade");
+  await click(/Daily puzzle.*Solved/);
+  await solveRounds("groveArcade");
+  assert.equal((await town()).groveArcade.result.earned, 0);
+  for (let i = 0; i < 7; i++) {
+    await p.setViewportSize({ width: i % 2 ? 820 : 375, height: 1024 });
+    await click("Game room");
+    await p.locator(".wild-games button").nth(i).click();
+    await solveRounds("groveArcade");
+  }
+  assert.equal((await town()).groveArcade.wins.length, 7);
+  assert.equal((await town()).wallet, initial);
+  console.log("Grove daily, replay and seven games passed");
+  await click("Base Camp");
   await click("Thinking Wilds");
   await shot("islands");
   const money = (await town()).wallet;
@@ -109,7 +129,7 @@ try {
     console.log(games[i][0] + " cleared");
   }
   assert.equal((await town()).wallet, money);
-  await click("Back to camp");
+  await p.locator("nav").getByRole("button", { name: "Base Camp" }).click();
   await click("Parents");
   await p.locator(".wild-stat").first().waitFor();
   assert.equal(await p.locator(".wild-stat").count(), 7);

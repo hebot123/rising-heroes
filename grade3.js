@@ -184,7 +184,7 @@ function language(stage) {
   );
 }
 // Each passage has one prompt per reading skill. The first choice is the key.
-const passages = [
+export const passages = [
   [
     "A gust scattered the seed packets. Nia put a stone on each one before she ran for the last packet. This time the others stayed put.",
     [

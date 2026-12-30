@@ -467,7 +467,7 @@ function App() {
                 onClick={() => nav(p)}
               >
                 <Icon />
-                {p}
+                {p === "Today" ? "Base Camp" : p}
               </button>
             ))}
           </nav>
@@ -510,6 +510,8 @@ function App() {
           "Guild",
           "Wilds",
           "WildPlay",
+          "GrovePlay",
+          "GroveGames",
         ].includes(page) ? (
           <Starlands
             {...{ page, s, nav, send, open, busy, now }}
@@ -985,15 +987,23 @@ function App() {
           {title === "Start a new expedition?" && (
             <>
               <p>
-                This will replace your unfinished Wilds round. You keep all
-                completed levels, stars and badges.
+                This will replace your unfinished{" "}
+                {item.type === "groveStart"
+                  ? "Guardian Grove game"
+                  : "Wilds round"}
+                . You keep all completed levels, stars and badges.
               </p>
               <div className="actions">
                 <button onClick={close}>Cancel</button>
                 <button
                   className="primary"
                   disabled={busy}
-                  onClick={() => send(item, "WildPlay")}
+                  onClick={() =>
+                    send(
+                      item,
+                      item.type === "groveStart" ? "GrovePlay" : "WildPlay",
+                    )
+                  }
                 >
                   Start expedition
                 </button>

@@ -8,6 +8,8 @@ Each family has one hero and a separate wallet. My hero lets a child write a bio
 
 ### Guardian Grove · Grade 3
 
+From Base Camp, choose Guardian Grove. Daily puzzle rotates through seven skills and awards two stars once per day. Game room offers seven solo games, each with three rounds and a first-win badge worth three stars. These rewards are separate from Thinking Wilds and do not affect the wallet.
+
 Answer four of five correctly at each of four stops to reach a guardian. Each new stop earns a star. Seven guardian badges in one mode reveal the Shadow Dragon. Earlier solo wins count as cleared trails. Team battles are separate. Times tables through 12 are optional. No battle affects a wallet.
 
 The trails practice selected U.S. Common Core skills. Passing scores are game rules. This map does not measure overall grade-level proficiency.
@@ -25,7 +27,7 @@ Include `grade3.js` when deploying the sync service. The ledger saves checkpoint
 
 ### Thinking Wilds
 
-Open **Thinking Wilds** from Today. The seven islands cover patterns, evaluating evidence, logic, planning, memory, programming and trade-offs. Each has five levels and a guardian badge. Seven badges open the Oracle’s Temple. Wilds progress is independent of the grade map.
+Open **Thinking Wilds** from Base Camp. The seven islands cover patterns, evaluating evidence, logic, planning, memory, programming and trade-offs. Each has five levels and a guardian badge. Seven badges open the Oracle’s Temple. Wilds progress is independent of the grade map.
 
 - **Daily puzzle** awards two stars once per family date. **Game room** offers eight replayable three-round games. Game currency is pretend.
 - Solo puzzles adjust the next difficulty after a first-try solve or multiple misses. Each completed puzzle saves progress. A reset clears the current selection. A restart replaces the active round after confirmation.
