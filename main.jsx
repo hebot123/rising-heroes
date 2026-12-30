@@ -56,7 +56,7 @@ import {
 } from "./ledger";
 
 import { deviceRequest, downloadBackup, syncActive } from "./device.js";
-import { Paths, Starlands, Guild, FriendPrivacy } from "./Starlands";
+import { Paths, Starlands, Guild } from "./Starlands";
 import { traits } from "./heroes";
 const onDevice = import.meta.env.MODE === "pages";
 const base = import.meta.env.BASE_URL;
@@ -235,6 +235,7 @@ function App() {
         go(next);
         window.scrollTo(0, 0);
       }
+      if (type === "registerSync") open("Save your Family ID", p.familyId);
       if (text) msg(text);
     } catch (e) {
       fail(
@@ -848,23 +849,16 @@ function App() {
                       <>
                         <p>
                           {demo
-                            ? "Already started a shared town? Join with your parent password."
-                            : "Your town is saved in this browser. Start sharing from the device with the balances you want to keep."}
+                            ? "New family? Choose Family setup, then create a sync account in Guild Masters. Already registered? Join with your Family ID and password."
+                            : "Create a private sync account from this browser to keep your progress across devices. No invitation needed."}
                         </p>
                         <div className="actions">
                           {!demo && (
                             <button
-                              onClick={() => open("Use friend invitation")}
-                            >
-                              Use friend invitation
-                            </button>
-                          )}
-                          {!demo && (
-                            <button
                               className="primary"
-                              onClick={() => open("Enable automatic sync")}
+                              onClick={() => open("Create sync account")}
                             >
-                              Enable automatic sync
+                              Create sync account
                             </button>
                           )}
                           <button onClick={() => open("Join synced town")}>
@@ -991,6 +985,21 @@ function App() {
       {modal && (
         <Modal title={title} close={close} key={title}>
           {warning}
+          {title === "Save your Family ID" && (
+            <>
+              <p>
+                Automatic sync is on. Keep this ID to sign in on another device.
+              </p>
+              <strong style={{ userSelect: "all" }}>{item}</strong>
+              <p>
+                Choose Join synced town and enter this ID and your parent
+                password. You can find the ID again in Guild Masters.
+              </p>
+              <button className="primary" onClick={close}>
+                Done
+              </button>
+            </>
+          )}
           {title === "Earn Adventure Coins" && (
             <EarnCoins {...{ s, now, nav }} />
           )}
@@ -1171,11 +1180,7 @@ function App() {
           )}
           {onDevice && title === "Restore backup" && <Restore send={send} />}
           {onDevice &&
-            [
-              "Enable automatic sync",
-              "Use friend invitation",
-              "Join synced town",
-            ].includes(title) && (
+            ["Create sync account", "Join synced town"].includes(title) && (
               <form
                 onSubmit={(e) =>
                   send(
@@ -1184,34 +1189,20 @@ function App() {
                       type:
                         title === "Join synced town"
                           ? "joinSync"
-                          : title === "Use friend invitation"
-                            ? "enroll"
-                            : "enableSync",
+                          : "registerSync",
                     },
                     "Today",
                     "Automatic sync is on!",
                   )
                 }
               >
-                {title === "Use friend invitation" ? (
-                  <>
-                    <p>
-                      Enter the invitation code and your own parent password.
-                      The other parent will see your family ID to approve the
-                      request. Each family keeps its own account.
-                    </p>
-                    <FriendPrivacy />
-                    <Field name="code" title="Friend invitation code" />
-                  </>
-                ) : title === "Enable automatic sync" ? (
-                  <>
-                    <p>
-                      Share this town, including the {usd(s.wallet)} wallet,
-                      with your family devices. A private copy is saved on
-                      Vercel. Use the activation code only on this first device.
-                    </p>
-                    <Field name="code" title="One-time activation code" />
-                  </>
+                {title === "Create sync account" ? (
+                  <p>
+                    Enter your current parent password to save this town,
+                    including the {usd(s.wallet)} wallet, to private cloud
+                    storage. You’ll get a Family ID. Adding friends is optional
+                    and separate.
+                  </p>
                 ) : (
                   <>
                     <Field
@@ -1220,8 +1211,8 @@ function App() {
                       required={false}
                     />
                     <p>
-                      Only use this for your own family. To add a friend, choose
-                      Use friend invitation in Guild Masters. This device will
+                      Only use this for your own family. Friend codes go in
+                      Family connections after registration. This device will
                       use the shared balances. Local records stay separate and
                       won’t be merged.
                     </p>

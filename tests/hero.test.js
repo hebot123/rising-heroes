@@ -66,8 +66,13 @@ test("Parents approve links and can only reward their own contribution once", ()
   assert.throws(() => run("home", "invite"));
   run("home", "invite", {}, true);
   const code = g.view("home", true).code;
-  assert.throws(() => g.register(code, b, Date.now() + 3 * DAY));
-  const id = g.register(code, b, Date.now());
+  const id = g.register(b);
+  assert.deepEqual(g.view(id, true).pending, []);
+  assert.deepEqual(g.view("home", true).pending, []);
+  assert.throws(() =>
+    g.run(id, { type: "redeem", code }, Date.now() + 3 * DAY, true),
+  );
+  run(id, "redeem", { code }, true);
   assert.equal(g.view(id, false).friends.length, 0);
   const target = g.view("home", true).pending[0].key;
   assert.throws(() => run(id, "allowFriend", { target }, true));

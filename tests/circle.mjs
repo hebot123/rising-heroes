@@ -21,7 +21,7 @@ function family(opening) {
         familyId: current.familyId,
         session: current.session,
         admin: current.admin,
-        ...(["enableSync", "enroll"].includes(type)
+        ...(["enableSync", "registerSync"].includes(type)
           ? { pass, town }
           : type === "unlock"
             ? { pass }
@@ -41,7 +41,13 @@ const a = family(1234),
 await a("enableSync", { code: process.env.RH_TEST_CODE });
 await a("unlock");
 const code = (await a("invite")).guild.code;
-const other = (await b("enroll", { code })).familyId;
+const signup = await b("registerSync");
+const other = signup.familyId;
+assert.notEqual(other, "home");
+assert.deepEqual(signup.guild.friends, []);
+assert.deepEqual((await a("state")).guild.pending, []);
+await b("unlock");
+await b("redeem", { code });
 const req = (await a("state")).guild.pending[0];
 await a("allowFriend", { target: req.key });
 await a("profile", { name: "Scout", bio: "Test bio", avatar: 1 });

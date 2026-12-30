@@ -162,7 +162,7 @@ export async function deviceRequest(action) {
     requireThat(!action.cloud, "Refresh before making changes.");
     const raw = localStorage.getItem(storageKey);
     let family = raw ? JSON.parse(raw) : null;
-    if (type === "joinSync" || type === "enableSync" || type === "enroll") {
+    if (type === "joinSync" || type === "registerSync") {
       if (family) {
         requireThat(
           !family.locked &&
@@ -172,7 +172,7 @@ export async function deviceRequest(action) {
           "Unlock Parent HQ again.",
         );
       }
-      if (type === "enableSync" || type === "enroll") {
+      if (type === "registerSync") {
         requireThat(
           family && family.town.rev === action.rev,
           "Refresh your family ledger first.",

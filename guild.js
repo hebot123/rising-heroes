@@ -124,10 +124,10 @@ export function guild(root) {
     g.bonds.push({ key: uid(), pair: [inv.owner, id], ok: false });
     get(inv.owner).s.rev++;
   }
-  function register(code, record, now) {
+  function register(record) {
     check(Object.keys(all).length < 16, "This private circle is full.");
     const id = uid();
-    consume(code, id, now);
+    check(!Object.hasOwn(all, id), "Please retry registration.");
     g.families[id] = record;
     all[id] = record;
     return id;

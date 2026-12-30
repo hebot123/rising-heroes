@@ -87,7 +87,8 @@ test("Approved game teams only share completion and need every hero", () => {
   const play = (id, data) =>
     g.run(id, { id: randomUUID(), ...data }, now, true);
   play("home", { type: "invite" });
-  const other = g.register(g.view("home", true).code, b, now);
+  const other = g.register(b);
+  play(other, { type: "redeem", code: g.view("home", true).code });
   play("home", {
     type: "allowFriend",
     target: g.view("home", true).pending[0].key,

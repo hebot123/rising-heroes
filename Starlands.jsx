@@ -924,8 +924,8 @@ export function Guild({ s, g, send, manage = false }) {
           <h2>Gather your team</h2>
           <p>
             Friends need separate synced families. Set up your own town on the
-            website, then ask a parent to enable sync or use a friend invitation
-            in Guild Masters. Never share your password.
+            website, then ask a parent to choose Create sync account in Guild
+            Masters. Never share your password.
           </p>
         </section>
       ) : (
@@ -945,9 +945,9 @@ export function Guild({ s, g, send, manage = false }) {
                     parent. It expires in 48 hours.
                   </li>
                   <li>
-                    They set up their own family and choose{" "}
-                    <b>Use friend invitation</b> in Guild Masters. If already
-                    synced, they enter the code below on their device.
+                    They create their own sync account first. In Guild Masters,
+                    they enter the code under Family connections and choose
+                    Request friendship.
                   </li>
                   <li>
                     Check the family ID on the request with the other parent,

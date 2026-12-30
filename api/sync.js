@@ -9,7 +9,7 @@ import {
 } from "node:crypto";
 import { tick, DAY } from "../ledger.js";
 
-// Only the deployment's one-time activation code can initialize a family.
+// The deployment code is reserved for the legacy home account.
 // The digest is a build setting. The code never ships with the app.
 const activationHash = process.env.SYNC_SETUP_SHA256;
 const path = "family-v1.json";
@@ -64,15 +64,20 @@ export default async function sync(req, res) {
     const a = req.body,
       now = Date.now(),
       type = a?.type;
-    const enroll = type === "enroll",
-      boot = type === "enableSync" || enroll,
+    if (type === "enroll")
+      return fail(
+        400,
+        "Refresh the app to create your own sync account first.",
+      );
+    const register = type === "registerSync",
+      boot = type === "enableSync" || register,
       login = type === "joinSync" || type === "login",
       unlock = type === "unlock";
     if (!type || !/^[a-f0-9-]{36}$/.test(a.id))
       return fail(400, "Invalid action.");
     if (
       boot &&
-      !enroll &&
+      !register &&
       (!activationHash || !equal(hash(String(a.code).trim()), activationHash))
     )
       return fail(403, "Check your activation code.");
@@ -84,9 +89,9 @@ export default async function sync(req, res) {
       useCache: false,
       headers: { "Accept-Encoding": "identity" },
     });
-    if (boot && !enroll && file)
+    if (boot && !register && file)
       return fail(409, "Sync is already active. Choose Join synced town.");
-    if ((!boot || enroll) && !file)
+    if (!boot && !file)
       return fail(404, "Enable sync on the first device first.");
     let root = file ? await new Response(file.stream).json() : null;
     let familyId = String(a.familyId || "home").trim() || "home";
@@ -124,9 +129,10 @@ export default async function sync(req, res) {
         secret: random(),
         digest: scryptSync(a.pass, salt, 32).toString("hex"),
       };
-      if (enroll) {
+      if (register) {
         try {
-          familyId = guild(root).register(a.code, record, now);
+          root ??= {};
+          familyId = guild(root).register(record);
         } catch (e) {
           return fail(400, e.message);
         }
@@ -137,6 +143,7 @@ export default async function sync(req, res) {
     } else {
       try {
         record = guild(root).get(familyId);
+        if (!record.s) throw Error("No founding account");
       } catch {
         return fail(403, "Check family ID and password.");
       }

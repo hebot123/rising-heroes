@@ -53,7 +53,7 @@ Include `wild.js` and `puzzles.js` in the sync service deployment. Run `npm run 
 ### Playing with friends on the synced website
 
 1. In Guild Masters, create a single-use invitation and give it privately to another parent. It expires after 48 hours. This circle supports up to 16 families.
-2. The other parent sets up their own local family on a separate device or browser profile. In Guild Masters they choose **Use friend invitation** and enter the code and their own password. Already synced families can enter the code directly in Guild Masters.
+2. Both families create separate sync accounts first. The receiving parent enters the invitation under **Guild Masters → Family connections** and selects **Request friendship**.
 3. Keep the family ID shown in Guild hall for signing in on another device. Confirm the ID with the inviting parent, who approves the connection in Guild Masters.
 4. Choose **Share these details with friends** to approve the nickname, avatar and bio. Edits need fresh approval. As soon as both parents approve the connection, friends see level, displayed badges, pet and gear. Teammates see contribution status. Hiding profile details leaves this progress visible. Remove the friendship to stop sharing. Dreams, balances, earnings, purchases, wish lists, individual scores and diary entries stay private. Messages are preset cheers.
 5. Choose two to six mutually approved friends including yourself. Each hero needs 8 of 10 correct in a team battle. For shared real-world missions, each parent verifies and can reward only their own child.
@@ -69,8 +69,8 @@ Open the link in a regular browser tab. If installing a Home Screen copy, open t
 ### Automatic sync
 
 1. On the one device with the correct balances, open Guild Masters. If starting fresh, use **Practice → Start family setup**. You can also restore a backup there before creating a town.
-2. Save a backup. Choose **Enable automatic sync**, then enter the one-time activation code and the existing parent password. This uploads this town to the private Rising Heroes sync service. The code prevents visitors to the public site from claiming the shared town.
-3. On each other device, open **Parents → Join synced town**. Use the same parent password. If there is already a separate town on that device, unlock Guild Masters there and download a backup first. Joining switches to the shared town without merging local records.
+2. In Guild Masters choose **Create sync account** and enter your existing parent password. Save the Family ID shown on screen. No invitation is needed. Registration does not connect your family with anyone.
+3. On each other device, open **Parents → Join synced town**. Enter your Family ID and parent password. If there is already a separate town on that device, unlock Guild Masters there and download a backup first. Joining switches to the shared town without merging local records.
 4. Look for **Auto-sync** at the bottom. Each confirmed change saves immediately. The app checks on open, on return and every two minutes while visible outside a dialog. Use **Sync now** for an immediate check. If a change conflicts, sync and check the balance before retrying. Synced towns need a connection. Allowances, maturity and reminders catch up when connected. No push service runs while closed in this edition.
 
 ### Local storage and backups
@@ -86,7 +86,7 @@ For local testing, run `npm ci`, `npm run build:pages` and `npm run test:pages`.
 
 The Vercel project runs the Node function in `api/sync.js` with `ledger.js`, `heroes.js`, `guild.js`, Luxon and @vercel/blob. Use a dedicated private Blob store with consistent reads and conditional writes. Configure SYNC_SETUP_SHA256 with the lowercase SHA-256 hex digest of a random activation code in the deployment environment or inject only that digest during the backend build. Keep the activation code outside source control. Use a separate project and credentials for any fork, update the allowed origin and device endpoint, and redeploy API changes separately from Pages.
 
-For integration testing use only a test deployment with its own ledger path. Build Pages, then run `node tests/sync.mjs` with RH_TEST_CODE for that deployment. This test uses two browser contexts and waits for the real two-minute timer.
+Run node tests/sync.mjs against the temporary isolated /api/check endpoint. Set REGISTRATION_ONLY=1 for the short signup and second-device test.
 
 ## Server edition
 
