@@ -236,6 +236,13 @@ function App() {
         go(next);
         window.scrollTo(0, 0);
       }
+      if (
+        type === "unlock" &&
+        p.parent &&
+        modal?.title === "Parents" &&
+        traits.includes(modal.item?.attr)
+      )
+        open("New mission", { attr: modal.item.attr });
       if (type === "registerSync") open("Save your Family ID", p.familyId);
       if (text) msg(text);
     } catch (e) {
@@ -393,7 +400,12 @@ function App() {
   );
   function jobCard(j, manage = false) {
     return (
-      <div key={j.id} className="job">
+      <div
+        key={j.id}
+        id={manage ? undefined : "mission-" + j.id}
+        tabIndex={manage ? undefined : -1}
+        className="job skill-target"
+      >
         <Row
           icon={/plant/i.test(j.name) ? <Art name="plant" /> : <Gift />}
           end={<b className="pill yellow">{usd(j.cents)}</b>}
@@ -528,6 +540,12 @@ function App() {
           <Starlands
             {...{ page, s, nav, send, open, busy, now }}
             g={payload.guild}
+            newMission={(attr) => {
+              if (parent) {
+                nav("Parents");
+                open("New mission", { attr });
+              } else open("Parents", { attr });
+            }}
           />
         ) : page === "Today" ? (
           <>
@@ -580,7 +598,8 @@ function App() {
                   return (
                     <button
                       key={t.id}
-                      className={"task " + (done ? "done" : "")}
+                      id={"quest-" + t.id}
+                      className={"task skill-target " + (done ? "done" : "")}
                       disabled={done}
                       onClick={() =>
                         send(
@@ -1513,7 +1532,7 @@ function Manage({ item, title, send }) {
           <RankSelect />
           <label>
             Hero skill
-            <select name="attr" defaultValue="Responsibility">
+            <select name="attr" defaultValue={item?.attr || "Responsibility"}>
               {traits.map((t) => (
                 <option key={t}>{t}</option>
               ))}
@@ -1552,7 +1571,7 @@ function Manage({ item, title, send }) {
         </>
       )}
       <button className="primary">{job ? "Post mission" : "Save"}</button>
-      {item && (
+      {!job && item?.id && (
         <button
           type="button"
           onClick={() => send({ type: "removeTask", target: item.id })}

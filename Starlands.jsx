@@ -1,3 +1,4 @@
+import { SkillLinks } from "./SkillLinks.jsx";
 import { pausedFight, groveBoss, lives } from "./camp.js";
 import { RegionCard, EggFind, Lifeline } from "./Camp.jsx";
 import { petName } from "./camp.js";
@@ -8,7 +9,6 @@ import {
   tiers,
   kit,
   levels,
-  traits,
   badgeName,
   thresholds,
   canFight,
@@ -52,7 +52,8 @@ export function Paths({ nav, s }) {
     </div>
   );
 }
-function Hero({ s, open, send, nav }) {
+function Hero(props) {
+  const { s, open, send, nav } = props;
   const score = stars(s),
     { level, items, companions } = kit(s, score);
   return (
@@ -96,15 +97,7 @@ function Hero({ s, open, send, nav }) {
             Visit my pet · {petName(s.camp)}
           </button>
         )}
-        <h2>Hero skills</h2>
-        {traits.map((t, i) => (
-          <div className="row" key={t}>
-            <div className="grow">
-              {["📖", "🛡️", "💜", "🎨", "⚔️", "🪙"][i]} {t}
-            </div>
-            {s.traits?.[t] || 0} XP
-          </div>
-        ))}
+        <SkillLinks {...props} />
       </section>
       <section>
         <form
@@ -708,7 +701,7 @@ function Arena(props) {
             Get 11 of 12 right to earn 3 stars. These bonus rounds go up to × 12
             and are optional.
           </p>
-          <div className="tables">
+          <div className="tables" id="xp-tables" tabIndex={-1}>
             {Array.from({ length: 12 }, (_, i) => (
               <button key={i} onClick={() => start(1, 0, i + 1)}>
                 {s.badges.includes("Table " + (i + 1)) ? "🏅" : "×"} {i + 1}
@@ -1122,7 +1115,12 @@ export function Guild({ s, g, send, manage = false }) {
               ready = t.members.every((m) => m.status !== "invited"),
               target = t.id;
             return (
-              <section key={target}>
+              <section
+                key={target}
+                id={"team-" + target}
+                tabIndex={-1}
+                className="skill-target"
+              >
                 <h2>{t.title}</h2>
                 {t.members.map((m) => (
                   <p key={m.id}>

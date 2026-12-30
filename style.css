@@ -1579,3 +1579,86 @@ button.grove-pin {
 .battle .wild-correct {
   text-align: left;
 }
+
+.skill-list > small {
+  margin-bottom: 10px;
+}
+.skill-entry {
+  border-top: 1px solid var(--line);
+}
+.skill-toggle,
+.skill-link {
+  width: 100%;
+  text-align: left;
+  gap: 8px;
+  padding: 14px 6px;
+  background: transparent;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.skill-toggle > b,
+.skill-link > b {
+  white-space: nowrap;
+  color: var(--grape);
+  font-size: 15px;
+}
+.skill-toggle svg {
+  color: var(--grape);
+}
+.skill-toggle[aria-expanded="true"] {
+  background: #f3edff;
+  color: #573091;
+}
+.skill-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.skill-options {
+  padding: 5px 0 14px;
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.skill-options summary {
+  padding: 12px 6px;
+  cursor: pointer;
+  color: var(--grape);
+}
+.skill-link {
+  background: #edf8f2;
+  color: #185648;
+  padding: 11px;
+  line-height: 1.25;
+}
+.skill-link > b {
+  color: #186047;
+}
+.skill-link small {
+  font-size: 14px;
+  font-weight: 700;
+  color: #46645c;
+}
+.skill-link:disabled {
+  opacity: 1;
+  background: #f6f3ef;
+}
+.skill-options details button {
+  margin-bottom: 6px;
+}
+.skill-parent {
+  font-size: 15px;
+}
+.skill-target:focus {
+  outline: 3px solid #895bdd;
+  outline-offset: 3px;
+}
+@media (max-width: 420px) {
+  .skill-toggle,
+  .skill-link {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .skill-toggle > b,
+  .skill-link > b {
+    font-size: 14px;
+  }
+}
