@@ -28,6 +28,10 @@ try {
   const click = (name) => button(name).first().tap();
   const see = (text) => p.getByText(text).first().waitFor();
   const home = () => click("Base Camp");
+  const earn = async () => {
+    await click(/Adventure Coins, earn more/);
+    await p.getByRole("dialog", { name: "Earn Adventure Coins" }).waitFor();
+  };
   const filter = (selector, pseudo = null) =>
     p
       .locator(selector)
@@ -50,10 +54,32 @@ try {
   await screen("village");
   assert.equal(await filter(".village", "::before"), "none");
   assert.equal(await filter(".paths button"), "none");
-  await click(/Free card/);
+  await earn();
+  await screen("earn");
+  await click(/^Adventure board/);
+  await see("Pick any three");
+  for (const [title, id] of [
+    ["Quests", "quests"],
+    ["Missions", "missions"],
+  ]) {
+    await p.setViewportSize({ width: 375, height: 740 });
+    await earn();
+    await p
+      .getByRole("dialog")
+      .getByRole("button", { name: new RegExp("^" + title) })
+      .tap();
+    await p.waitForFunction((id) => {
+      const el = document.getElementById(id);
+      return el && el.getBoundingClientRect().top < innerHeight - 60;
+    }, id);
+  }
+  await earn();
+  await click(/^Card album/);
   await click("Open daily card");
   await see("1 of 16");
   await screen("album");
+  await earn();
+  await click("Close");
   const portraitFilter = await filter(".camp-feature .portrait");
   assert.match(portraitFilter, /brightness\(0\./);
   assert.equal(await filter(".camp-grid .portrait"), portraitFilter);
@@ -62,6 +88,9 @@ try {
   await see("20 Adventure Coins");
   await click(/^Shop/);
   await screen("shop");
+  await earn();
+  await see("4 left today");
+  await click("Close");
   assert.equal(await filter(".camp-product .prop"), "none");
   await click(/Buy Bloom lamp/);
   await see("10 Adventure Coins");
@@ -86,6 +115,8 @@ try {
     pos.x,
   );
   await screen("treehouse");
+  await earn();
+  await click("Close");
   assert.equal(await filter(".room-scene", "::before"), "none");
   assert.equal(await filter(".room-object .prop"), "none");
   await home();
@@ -98,6 +129,8 @@ try {
   await see("Both cards opened");
   await home();
   await click(/^Egg/);
+  await earn();
+  await click("Close");
   await click("Hatch my egg");
   await p.getByLabel("Buddy name").fill("Pebbles");
   await click("Save name");

@@ -2,6 +2,9 @@ import React, { useRef, useState } from "react";
 import {
   ArrowLeft,
   Coins,
+  ChevronRight,
+  ClipboardCheck,
+  Compass,
   Gift,
   BookHeart,
   Sparkles,
@@ -13,7 +16,7 @@ import {
 } from "lucide-react";
 import { trails } from "./grade3.js";
 import { lands } from "./puzzles.js";
-import { dateKey } from "./ledger.js";
+import { dateKey, finished } from "./ledger.js";
 import {
   campView,
   companions,
@@ -107,15 +110,94 @@ function Art({ id, card = false }) {
     />
   );
 }
-function Balance({ c }) {
+function Balance({ c, open }) {
   return (
-    <span className="camp-coins">
+    <button
+      className="camp-coins"
+      aria-haspopup="dialog"
+      aria-label={c.coins + " Adventure Coins, earn more"}
+      onClick={() => open("Earn Adventure Coins")}
+    >
       <Coins size={21} />
-      {c.coins} Adventure Coins
-    </span>
+      <span>{c.coins} Adventure Coins</span>
+      <ChevronRight size={17} />
+    </button>
   );
 }
-export function CampMap({ s, now, nav, send, busy, payday }) {
+function goToBoard(nav, id) {
+  nav("Today");
+  requestAnimationFrame(() =>
+    document.getElementById(id)?.scrollIntoView({ block: "start" }),
+  );
+}
+export function EarnCoins({ s, now, nav }) {
+  const c = campView(s, dateKey(s, now));
+  const quests = s.tasks.filter((t) => !finished(s, t, now)).length;
+  const missions = s.jobs.filter((j) => j.status === "open").length;
+  const pending = s.jobs.filter((j) => j.status === "pending").length;
+  const cards = sets.reduce((n, _, i) => n + ready(c, i), 0);
+  const adventures = 5 - c.today.done.length;
+  const ways = [
+    [
+      Sparkles,
+      "Adventure board",
+      adventures ? adventures + " left today" : "All done for today!",
+      5,
+      () => nav("Adventure board"),
+    ],
+    [
+      ClipboardCheck,
+      "Quests",
+      quests ? quests + " left to do" : "No quests left today",
+      2,
+      () => goToBoard(nav, "quests"),
+    ],
+    [
+      Compass,
+      "Missions",
+      missions
+        ? missions + " open · Earn coins after a parent checks your work."
+        : pending
+          ? pending + " waiting for a parent"
+          : "No open missions",
+      5,
+      () => goToBoard(nav, "missions"),
+    ],
+    [
+      BookHeart,
+      "Card album",
+      (cards
+        ? cards + (cards === 1 ? " card ready. " : " cards ready. ")
+        : "") + "Only extra copies earn coins.",
+      5,
+      () => nav("Card album"),
+    ],
+  ];
+  return (
+    <>
+      <p>
+        Pick a way to earn coins for the camp shop. Each reward is just for
+        play.
+      </p>
+      <div className="earn-ways">
+        {ways.map(([Icon, title, detail, coins, go]) => (
+          <button key={title} onClick={go}>
+            <Icon />
+            <span>
+              {title}
+              <small>{detail}</small>
+            </span>
+            <b className="camp-coins">
+              <Coins size={17} />+{coins}
+            </b>
+            <ChevronRight size={18} />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+export function CampMap({ s, now, nav, send, busy, payday, open }) {
   const day = dateKey(s, now),
     c = campView(s, day),
     { done } = c.today;
@@ -129,7 +211,7 @@ export function CampMap({ s, now, nav, send, busy, payday }) {
           <small>Base Camp · Payday on {payday}</small>
         </div>
         <div className="camp-tools">
-          <Balance c={c} />
+          <Balance c={c} open={open} />
           <button className="primary" onClick={() => nav("Card album")}>
             {free ? <Gift /> : <BookHeart />}
             {free ? "Free card" : "Card album"} · {count(c)}/{portraits.length}
@@ -185,7 +267,7 @@ export function CampMap({ s, now, nav, send, busy, payday }) {
     </div>
   );
 }
-export function CampPage({ s, now, nav, page, send, busy }) {
+export function CampPage({ s, now, nav, page, send, busy, open }) {
   const day = dateKey(s, now),
     c = campView(s, day);
   const props = { c, day, nav, send, busy };
@@ -197,7 +279,7 @@ export function CampPage({ s, now, nav, page, send, busy }) {
           <ArrowLeft />
           Back to camp
         </button>
-        <Balance c={c} />
+        <Balance c={c} open={open} />
       </div>
       <h1>{page === "Mystery egg" && c.pet ? "My buddy" : page}</h1>
       <Body {...props} />
@@ -206,13 +288,6 @@ export function CampPage({ s, now, nav, page, send, busy }) {
 }
 function Board({ c, day, nav, send, busy }) {
   const { done, bonus } = c.today;
-  function go(page) {
-    nav(page);
-    if (page === "Today")
-      requestAnimationFrame(() =>
-        document.getElementById("quests")?.scrollIntoView({ block: "center" }),
-      );
-  }
   return (
     <>
       <p>
@@ -227,7 +302,7 @@ function Board({ c, day, nav, send, busy }) {
             "quest",
             "Finish a quest or have a mission verified.",
             "Quests",
-            "Today",
+            "quests",
           ],
           [
             "puzzle",
@@ -249,7 +324,9 @@ function Board({ c, day, nav, send, busy }) {
                 disabled={busy}
                 onClick={() =>
                   place
-                    ? go(place)
+                    ? place === "quests"
+                      ? goToBoard(nav, place)
+                      : nav(place)
                     : send(
                         { type: "campCreate", day },
                         null,

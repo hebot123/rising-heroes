@@ -28,6 +28,33 @@
   border-radius: 16px;
   padding: 10px 14px;
 }
+button.camp-coins {
+  flex-wrap: nowrap;
+  box-shadow: 0 3px #ebc667;
+}
+.earn-ways {
+  display: grid;
+  gap: 10px;
+}
+.earn-ways button {
+  text-align: left;
+  padding: 14px 12px;
+}
+.earn-ways button > span {
+  flex: 1;
+}
+.earn-ways small {
+  color: #514968;
+  font-size: 14px;
+}
+.earn-ways .camp-coins {
+  padding: 6px 9px;
+  gap: 4px;
+}
+#quests,
+#missions {
+  scroll-margin-top: 12px;
+}
 .village,
 .room-scene {
   position: relative;

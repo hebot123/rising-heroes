@@ -42,7 +42,7 @@ import "@fontsource-variable/nunito";
 import "@fontsource-variable/fredoka";
 import "./style.css";
 import "./camp.css";
-import { CampMap, CampPage, campPages } from "./Camp.jsx";
+import { CampMap, CampPage, campPages, EarnCoins } from "./Camp.jsx";
 import Art from "./Art";
 import {
   finished,
@@ -508,7 +508,7 @@ function App() {
       <main className="wrap">
         {!modal && warning}
         {campPages.includes(page) ? (
-          <CampPage key={page} {...{ page, s, nav, send, busy, now }} />
+          <CampPage key={page} {...{ page, s, nav, send, busy, now, open }} />
         ) : [
             "Hero",
             "Arena",
@@ -527,7 +527,7 @@ function App() {
         ) : page === "Today" ? (
           <>
             <CampMap
-              {...{ s, nav, send, busy, now }}
+              {...{ s, nav, send, busy, now, open }}
               payday={pay.toFormat("cccc")}
             />
             <Paths s={s} nav={nav} />
@@ -615,7 +615,7 @@ function App() {
                 })}
                 {!s.tasks.length && <p>You have a free day!</p>}
               </section>
-              <section className="board">
+              <section className="board" id="missions">
                 <div className="line">
                   <h2>
                     <Compass /> Mission board
@@ -991,6 +991,9 @@ function App() {
       {modal && (
         <Modal title={title} close={close} key={title}>
           {warning}
+          {title === "Earn Adventure Coins" && (
+            <EarnCoins {...{ s, now, nav }} />
+          )}
           {title === "Start a new expedition?" && (
             <>
               <p>
