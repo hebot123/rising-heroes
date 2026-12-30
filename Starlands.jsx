@@ -1,3 +1,4 @@
+import { RegionCard } from "./Camp.jsx";
 import { MathScene } from "./MathScene";
 import React, { useState, useEffect } from "react";
 import {
@@ -738,6 +739,7 @@ function Results(props) {
             : " · Already earned"}
         </p>
       )}
+      {r.won && <RegionCard {...props} region={1} />}
       <div className="choices battle-actions">
         <Replay {...props} retry />
         <button

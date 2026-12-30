@@ -75,3 +75,58 @@ test("Once per local day, bonus after three, duplicates give coins only", (t) =>
   assert.equal(s.wallet, 2350);
   assert.throws(() => run(s, "campBonus", {}, now + 3600000));
 });
+
+test("Each regional sheet has the same chances and distinct IDs", () => {
+  for (let region = 1; region <= 2; region++) {
+    for (let roll = 0; roll < 100; roll++) {
+      for (let pick = 0; pick < 6; pick++) {
+        const original = draw(roll / 100, pick / 6);
+        const regionCard = draw(roll / 100, pick / 6, region);
+        assert.equal(regionCard, original + 16 * region);
+        assert.equal(rarity(regionCard), rarity(original));
+      }
+    }
+  }
+});
+test("One card per region per day, only after finishing, with unopened cards saved", async () => {
+  const { puzzle } = await import("../puzzles.js");
+  const s = town();
+  run(s, "campChest");
+  const original = structuredClone(s.camp.cards);
+  const play = (region, time = now) => {
+    const game = region === 1 ? "grove" : "wild";
+    run(s, game + "Start", { game: 0 }, time);
+    const w = s[region === 1 ? "groveArcade" : "wild"];
+    const before = s.camp.rewards?.[region]?.pending;
+    while (w.round) {
+      assert.equal(s.camp.rewards?.[region]?.pending, before);
+      const r = w.round;
+      run(
+        s,
+        game + "Answer",
+        { target: r.id, step: r.step, values: puzzle(r).answer },
+        time,
+      );
+    }
+  };
+  assert.throws(() => run(s, "campRegion", { region: 1 }));
+  play(1);
+  play(1);
+  assert.equal(s.camp.rewards[1].pending, 1);
+  assert.throws(() => run(s, "campRegion", { region: 2 }));
+  play(2);
+  play(1, now + DAY);
+  assert.equal(s.camp.rewards[1].pending, 2);
+  for (const region of [0, -1, "1", 3, 1.1])
+    assert.throws(() => run(s, "campRegion", { region }, now + DAY));
+  for (const region of [1, 2, 1]) {
+    run(s, "campRegion", { region }, now + DAY);
+    const id = s.camp.today["region" + region].id;
+    assert.equal(Math.floor(id / 16), region);
+  }
+  for (const region of [1, 2])
+    assert.throws(() => run(s, "campRegion", { region }, now + DAY));
+  for (const [id, qty] of Object.entries(original))
+    assert.equal(s.camp.cards[id], qty);
+  assert.equal(s.wallet, 2350);
+});

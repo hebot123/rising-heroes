@@ -160,3 +160,16 @@ await a("campMove", { target: 9, x: 35, y: 75 });
 assert.deepEqual((await a("state")).s.camp.layout[9], [35, 75]);
 assert.ok(!JSON.stringify((await b("state")).guild).includes("warmth"));
 console.log("Synced Base Camp and private cards passed.");
+
+for (const region of [1, 2]) {
+  const card = (await a("campRegion", { region })).s;
+  const found = card.camp.today["region" + region];
+  assert.equal(Math.floor(found.id / 16), region);
+  assert.equal(card.wallet, 1234);
+  await a("campRegion", { region }, 400);
+}
+const otherHero = await b("state");
+assert.equal(otherHero.s.camp.rewards[2].pending, 1);
+assert.deepEqual(otherHero.s.camp.cards, {});
+assert.ok(!JSON.stringify(otherHero.guild).includes('"cards"'));
+console.log("Private exploration sets and daily limits passed.");

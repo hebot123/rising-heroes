@@ -1,3 +1,4 @@
+import { RegionCard } from "./Camp.jsx";
 import React, { useState } from "react";
 import {
   ArrowLeft,
@@ -207,6 +208,7 @@ export function Wilds({
               ? "Everyone earns a badge and 5 stars when the last hero finishes."
               : "Great practice! You already earned this reward."}
         </p>
+        <RegionCard {...{ s, now, send, busy }} region={grove ? 1 : 2} />
         <div className="choices">
           {back}
           {result.team ? (
@@ -284,6 +286,7 @@ export function Wilds({
             <Gamepad2 /> Game room
           </button>
         </div>
+        <RegionCard {...{ s, now, send, busy }} region={1} summary />
         {resume && <div className="choices grove-resume">{resume}</div>}
       </>
     );
@@ -368,6 +371,7 @@ export function Wilds({
           <Gamepad2 /> Game room
         </button>
       </div>
+      <RegionCard {...{ s, now, send, busy }} region={2} summary />
       <div className="grove-summary">
         <div>
           <b>Choose your expedition</b>

@@ -1,4 +1,4 @@
-import { campAction, discover } from "./camp.js";
+import { campAction, discover, earnRegion } from "./camp.js";
 import { expedition } from "./wild.js";
 import { DateTime } from "luxon";
 import { battle, traits, xp, kit, tiers } from "./heroes.js";
@@ -188,6 +188,8 @@ export function act(s, a, now, parent = false) {
       expedition(s, a, dateKey(s, now));
       if (type === "groveAnswer" || type === "wildAnswer") {
         const game = type === "groveAnswer" ? s.groveArcade : s.wild;
+        if (!game.round)
+          earnRegion(s, dateKey(s, now), type === "groveAnswer" ? 1 : 2);
         if (!game.round || game.round.step > a.step)
           discover(s, dateKey(s, now), "puzzle");
       }
@@ -206,8 +208,10 @@ export function act(s, a, now, parent = false) {
     case "checkFight":
     case "finishFight":
       battle(s, a, now);
-      if (type === "finishFight" && s.result.won)
+      if (type === "finishFight" && s.result.won) {
+        earnRegion(s, dateKey(s, now), 1);
         discover(s, dateKey(s, now), "puzzle");
+      }
       break;
     case "equip": {
       const { items, companions } = kit(s, stars(s));

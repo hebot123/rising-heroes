@@ -11,11 +11,15 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
+import { trails } from "./grade3.js";
+import { lands } from "./puzzles.js";
 import { dateKey } from "./ledger.js";
 import {
   campView,
   companions,
   portraits,
+  sets,
+  setSize,
   rarity,
   tiers,
   furniture,
@@ -47,15 +51,58 @@ const spots = [
 ];
 const indexFor = (day) => Math.floor(Date.parse(day) / 86400000) % spots.length;
 const petName = (c) => c.name || companions[c.pet - 13];
-const count = (c) => Object.keys(c.cards).length;
+const setFor = (id) => Math.floor(id / setSize);
+const count = (c, region) =>
+  Object.keys(c.cards).filter((id) => region == null || setFor(id) === region)
+    .length;
+const ready = (c, i) =>
+  i
+    ? c.rewards?.[i]?.pending || 0
+    : Number(!c.today.chest) +
+      Number(!c.today.bonus && c.today.done.length >= 3);
+function habitat(id) {
+  const region = setFor(id);
+  return region === 0
+    ? "Base Camp"
+    : (region === 1 ? trails : lands)[id % 8][0];
+}
+export function RegionCard({ s, now, region, send, busy, summary = false }) {
+  const c = campView(s, dateKey(s, now));
+  if (ready(c, region))
+    return (
+      <button
+        className="primary region-card"
+        disabled={busy}
+        onClick={() => send({ type: "campRegion", region }, "Card album")}
+      >
+        <Gift size={20} />
+        Open {sets[region].name} card
+      </button>
+    );
+  if (!summary) return null;
+  return (
+    <small className="region-progress">
+      <BookHeart size={18} />
+      {count(c, region)}/{setSize} cards ·{" "}
+      {c.rewards?.[region]?.day === c.today.day
+        ? "Today’s card collected"
+        : "Finish a challenge for a card"}
+    </small>
+  );
+}
 function Art({ id, card = false }) {
+  const tile = id % setSize;
   return (
     <span
+      data-set={card ? setFor(id) : undefined}
       aria-hidden="true"
       className={card ? "portrait" : "prop"}
       style={{
         backgroundPosition:
-          ((id % 4) * 100) / 3 + "% " + (Math.floor(id / 4) * 100) / 3 + "%",
+          ((tile % 4) * 100) / 3 +
+          "% " +
+          (Math.floor(tile / 4) * 100) / 3 +
+          "%",
       }}
     />
   );
@@ -71,9 +118,9 @@ function Balance({ c }) {
 export function CampMap({ s, now, nav, send, busy, payday }) {
   const day = dateKey(s, now),
     c = campView(s, day),
-    { done, chest, bonus } = c.today;
+    { done } = c.today;
   const [x, y] = spots[indexFor(day)];
-  const free = !chest || (!bonus && done.length >= 3);
+  const free = sets.some((_, i) => ready(c, i));
   return (
     <div className="camp">
       <div className="camp-head">
@@ -83,9 +130,9 @@ export function CampMap({ s, now, nav, send, busy, payday }) {
         </div>
         <div className="camp-tools">
           <Balance c={c} />
-          <button className="camp-cta" onClick={() => nav("Card album")}>
+          <button className="primary" onClick={() => nav("Card album")}>
             {free ? <Gift /> : <BookHeart />}
-            {free ? "Free card" : "Card album"} · {count(c)}/16
+            {free ? "Free card" : "Card album"} · {count(c)}/{portraits.length}
           </button>
         </div>
       </div>
@@ -225,71 +272,145 @@ function Board({ c, day, nav, send, busy }) {
               ? "Bonus ready!"
               : "Keep exploring"}
         </b>
-        <button className="camp-cta" onClick={() => nav("Card album")}>
+        <button className="primary" onClick={() => nav("Card album")}>
           Card album
         </button>
       </div>
     </>
   );
 }
-function Album({ c, send, busy, nav }) {
+function Album({ c, send, busy, nav, day }) {
   const { latest, bonus, chest, done } = c.today;
   const last = c.today[latest];
-  const [chosen, select] = useState(null);
-  const current = chosen ?? last?.id;
-  const draw = (type) => {
+  const [region, switchSet] = useState(
+    last
+      ? setFor(last.id)
+      : Math.max(
+          0,
+          sets.findIndex((_, i) => ready(c, i)),
+        ),
+  );
+  const [selected, select] = useState(null);
+  const { name, start, page } = sets[region];
+  const owned = count(c, region);
+  const recent = last && setFor(last.id) === region ? last : null;
+  const current =
+    selected ??
+    recent?.id ??
+    Object.keys(c.cards)
+      .map(Number)
+      .find((id) => setFor(id) === region);
+  function open(type) {
     select(null);
-    send({ type });
-  };
+    send({ type, region });
+  }
   return (
     <>
+      <div className="set-picker" role="group" aria-label="Card sets">
+        {sets.map((set, i) => (
+          <button
+            key={set.name}
+            aria-pressed={region === i}
+            onClick={() => {
+              switchSet(i);
+              select(null);
+            }}
+          >
+            <b>{set.name}</b>
+            <span>
+              {count(c, i)}/{setSize}
+              {ready(c, i) > 0 && (
+                <>
+                  <Gift size={17} />
+                  {ready(c, i)} ready
+                </>
+              )}
+            </span>
+          </button>
+        ))}
+      </div>
       <div className="camp-feature">
         {current != null ? (
           <div className={"collector r" + rarity(current).start}>
             <Art card id={current} />
             <h2>{portraits[current]}</h2>
             <b>{rarity(current).name}</b>
+            <small>{habitat(current)}</small>
           </div>
         ) : (
-          <Gift size={88} />
+          <div aria-hidden="true" className={"set-cover cover-" + region}>
+            <Gift size={48} />
+          </div>
         )}
         <div aria-live="polite">
-          <h2>{count(c)} of 16 forest friends</h2>
-          {last && chosen === null && (
+          <h2>
+            {name} · {owned} of {setSize}
+          </h2>
+          {owned === setSize && <p>Complete set!</p>}
+          {recent && selected === null && (
             <p>
-              {last.duplicate
-                ? "Another " + portraits[last.id] + "! +5 Adventure Coins"
-                : "You found " + portraits[last.id] + "!"}
+              {recent.duplicate
+                ? "Another " + portraits[recent.id] + "! +5 Adventure Coins"
+                : "You found " + portraits[recent.id] + "!"}
             </p>
           )}
-          <p>
-            One free card each day. Finish three adventures for another. Extra
-            copies earn 5 coins.
-          </p>
-          <div className="camp-tools">
-            {!chest && (
-              <button
-                className="camp-cta"
-                disabled={busy}
-                onClick={() => draw("campChest")}
-              >
-                Open daily card
-              </button>
-            )}
-            {!bonus && done.length >= 3 && (
-              <button
-                className="camp-cta"
-                disabled={busy}
-                onClick={() => draw("campBonus")}
-              >
-                Open bonus card
-              </button>
-            )}
-            {bonus && chest && <b>Both cards opened today!</b>}
-            <button onClick={() => nav("Adventure board")}>
-              Adventure board
-            </button>
-          </div>
+          {region === 0 ? (
+            <>
+              <p>
+                Open a free card every day. Complete three board adventures for
+                a bonus.
+              </p>
+              <div className="camp-tools">
+                {!chest && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => open("campChest")}
+                  >
+                    Open daily card
+                  </button>
+                )}
+                {!bonus && done.length >= 3 && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => open("campBonus")}
+                  >
+                    Open bonus card
+                  </button>
+                )}
+                {bonus && chest && <b>Both cards opened today!</b>}
+                <button onClick={() => nav("Adventure board")}>
+                  Adventure board
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                Earn a card each day by finishing a daily puzzle, a game or{" "}
+                {region === 1 ? "a trail challenge" : "an expedition"} in {name}
+                .
+              </p>
+              <div className="camp-tools">
+                {ready(c, region) > 0 ? (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => open("campRegion")}
+                  >
+                    Open {name} card
+                  </button>
+                ) : (
+                  c.rewards?.[region]?.day === day && (
+                    <b>Today’s card collected!</b>
+                  )
+                )}
+                <button onClick={() => nav(page)}>Explore {name}</button>
+              </div>
+            </>
+          )}
+          <small>Extra copies earn 5 Adventure Coins.</small>
         </div>
       </div>
       <h2>Chance per card</h2>
@@ -301,30 +422,34 @@ function Album({ c, send, busy, nav }) {
         ))}
       </div>
       <div className="camp-grid">
-        {portraits.map((name, id) => (
-          <button
-            key={name}
-            className={"collector r" + rarity(id).start}
-            disabled={!c.cards[id]}
-            onClick={() => {
-              select(id);
-              window.scrollTo(0, 0);
-            }}
-          >
-            {c.cards[id] ? (
-              <Art card id={id} />
-            ) : (
-              <span className="unknown">
-                <LockKeyhole />
-              </span>
-            )}
-            <b>{c.cards[id] ? name : "No. " + (id + 1)}</b>
-            <small>
-              {rarity(id).name}
-              {c.cards[id] > 1 ? " ×" + c.cards[id] : ""}
-            </small>
-          </button>
-        ))}
+        {portraits.slice(start, start + setSize).map((name, i) => {
+          const id = start + i;
+          return (
+            <button
+              key={id}
+              className={"collector r" + rarity(id).start}
+              disabled={!c.cards[id]}
+              onClick={() => {
+                select(id);
+                window.scrollTo(0, 0);
+              }}
+            >
+              {c.cards[id] ? (
+                <Art card id={id} />
+              ) : (
+                <span className="unknown">
+                  <LockKeyhole />
+                </span>
+              )}
+              <b>{c.cards[id] ? name : "No. " + (i + 1)}</b>
+              {region > 0 && <small>{habitat(id)}</small>}
+              <small>
+                {rarity(id).name}
+                {c.cards[id] > 1 ? " ×" + c.cards[id] : ""}
+              </small>
+            </button>
+          );
+        })}
       </div>
     </>
   );
@@ -361,7 +486,7 @@ function Nest({ c, nav, send, busy }) {
             />
             <button disabled={busy}>Save name</button>
           </form>
-          <button className="camp-cta" onClick={() => nav("Treehouse")}>
+          <button className="primary" onClick={() => nav("Treehouse")}>
             Visit treehouse
           </button>
         </div>
@@ -380,7 +505,7 @@ function Nest({ c, nav, send, busy }) {
           </div>
           {c.warmth === 3 ? (
             <button
-              className="camp-cta"
+              className="primary"
               disabled={busy}
               onClick={() => send({ type: "campHatch" })}
             >

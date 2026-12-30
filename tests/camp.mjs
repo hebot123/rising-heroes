@@ -28,6 +28,11 @@ try {
   const click = (name) => button(name).first().tap();
   const see = (text) => p.getByText(text).first().waitFor();
   const home = () => click("Base Camp");
+  const filter = (selector, pseudo = null) =>
+    p
+      .locator(selector)
+      .first()
+      .evaluate((el, pseudo) => getComputedStyle(el, pseudo).filter, pseudo);
   const screen = async (name) => {
     await p.waitForLoadState("networkidle");
     for (const width of [820, 375, 1180]) {
@@ -43,15 +48,21 @@ try {
   };
   await see("Starlands");
   await screen("village");
+  assert.equal(await filter(".village", "::before"), "none");
+  assert.equal(await filter(".paths button"), "none");
   await click(/Free card/);
   await click("Open daily card");
   await see("1 of 16");
   await screen("album");
+  const portraitFilter = await filter(".camp-feature .portrait");
+  assert.match(portraitFilter, /brightness\(0\./);
+  assert.equal(await filter(".camp-grid .portrait"), portraitFilter);
   await home();
   await click("Find the sparkle");
   await see("20 Adventure Coins");
   await click(/^Shop/);
   await screen("shop");
+  assert.equal(await filter(".camp-product .prop"), "none");
   await click(/Buy Bloom lamp/);
   await see("10 Adventure Coins");
   await click("Visit treehouse");
@@ -75,6 +86,8 @@ try {
     pos.x,
   );
   await screen("treehouse");
+  assert.equal(await filter(".room-scene", "::before"), "none");
+  assert.equal(await filter(".room-object .prop"), "none");
   await home();
   await click(/^Board/);
   await screen("board");
@@ -97,9 +110,11 @@ try {
   await home();
   await click(/Guardian Grove/);
   await screen("grove");
+  assert.equal(await filter(".grove-map"), "none");
   await home();
   await click(/Thinking Wilds/);
   await screen("wild");
+  assert.equal(await filter(".wild-map"), "none");
   assert.deepEqual(errors, []);
   console.log(
     "Camp cards, shop, tap, drag, daily bonus, hatch, persistence and responsive layouts passed.",

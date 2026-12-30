@@ -13,6 +13,13 @@ export const furniture = [
   ["Telescope", 20],
 ];
 export const companions = ["Cloud dragon", "Winged fox", "Fairy bunny"];
+// Stable album IDs: each sheet is a block of 16. The first block keeps all original IDs.
+export const sets = [
+  { name: "Base Camp", page: "Today", start: 0 },
+  { name: "Guardian Grove", page: "Arena", start: 16 },
+  { name: "Thinking Wilds", page: "Wilds", start: 32 },
+];
+export const setSize = 16;
 export const portraits = [
   "Pip",
   "Breeze",
@@ -30,6 +37,38 @@ export const portraits = [
   "Amethyst",
   "Starlight",
   "Ember",
+  "Scout",
+  "Cinder",
+  "Brook",
+  "Fern",
+  "Summit",
+  "Quill",
+  "Harvest Basket",
+  "Echo",
+  "Trail Map",
+  "Obsidian Egg",
+  "River Crystal",
+  "Wizard’s Hat",
+  "Stone Gate",
+  "Tree Library",
+  "Golden Castle",
+  "Shadow Dragon",
+  "Cave Crystal",
+  "Raven Feather",
+  "Flurry",
+  "Knight’s Shield",
+  "Marsh Lotus",
+  "Cog",
+  "Skipper",
+  "Golden Compass",
+  "Prism Fox",
+  "Raven Sage",
+  "Snow Sphinx",
+  "Castle Captain",
+  "Lotus Lynx",
+  "Gear Griffin",
+  "River Spirit",
+  "The Oracle",
 ];
 export const tiers = [
   { name: "Common", odds: 55, start: 0, count: 6 },
@@ -38,11 +77,13 @@ export const tiers = [
   { name: "Ultra Rare", odds: 3, start: 14, count: 2 },
 ];
 export const rarity = (id) =>
-  tiers.find((t) => id >= t.start && id < t.start + t.count);
-export function draw(roll, pick) {
+  tiers.find(
+    (t) => id % setSize >= t.start && id % setSize < t.start + t.count,
+  );
+export function draw(roll, pick, region = 0) {
   let ceiling = 0;
   const tier = tiers.find((t) => roll * 100 < (ceiling += t.odds));
-  return tier.start + Math.floor(pick * tier.count);
+  return sets[region].start + tier.start + Math.floor(pick * tier.count);
 }
 export function campView(s, day) {
   const camp = s.camp ?? {
@@ -61,6 +102,15 @@ export function discover(s, day, key) {
   c.coins += 5;
   c.warmth = Math.min(3, c.warmth + 1);
 }
+// Unopened rewards carry over. Only validated challenge completions can earn one.
+export function earnRegion(s, day, region) {
+  const c = (s.camp = campView(s, day));
+  const rewards = (c.rewards ??= {});
+  const reward = (rewards[region] ??= { pending: 0 });
+  if (reward.day === day) return;
+  reward.day = day;
+  reward.pending++;
+}
 function check(test, message = "Try another item.") {
   if (!test) throw Error(message);
 }
@@ -69,15 +119,27 @@ export function campAction(s, a, day) {
   const { target } = a;
   switch (a.type) {
     case "campChest":
-    case "campBonus": {
+    case "campBonus":
+    case "campRegion": {
+      const region = a.type === "campRegion" ? a.region : 0;
+      if (a.type === "campRegion") {
+        check(
+          Number.isInteger(region) &&
+            region > 0 &&
+            region < sets.length &&
+            c.rewards?.[region]?.pending > 0,
+          "Finish a challenge in this region first.",
+        );
+        c.rewards[region].pending--;
+      }
       const bonus = a.type === "campBonus";
-      const key = bonus ? "bonus" : "chest";
-      check(!c.today[key], "You already opened this card today.");
+      const key = region ? "region" + region : bonus ? "bonus" : "chest";
+      check(region || !c.today[key], "You already opened this card today.");
       check(
         !bonus || c.today.done.length >= 3,
         "Finish three adventures first.",
       );
-      const id = draw(Math.random(), Math.random());
+      const id = draw(Math.random(), Math.random(), region);
       const duplicate = !!c.cards[id];
       if (duplicate) c.coins += 5;
       c.cards[id] = (c.cards[id] || 0) + 1;

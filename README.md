@@ -12,7 +12,9 @@ Tap the board for five daily adventures. Each one pays 5 Adventure Coins once pe
 
 Everyone starts with 15 Adventure Coins and three decorations. Finishing a quest pays 2 coins and a verified mission pays 5, in addition to any board reward. Coins buy decorations only. Your real dollar balance, taxes and bank deposits are separate. The room, coins, buddy and cards stay private to the family.
 
-The album has 16 cards. Open one free card daily, plus the optional bonus. Each draw has a 55% chance of Common, 30% Uncommon, 12% Rare and 3% Ultra Rare. Each card within a rarity is equally likely. Duplicates give 5 coins. There are no paid draws or streak requirements.
+The album has 48 cards in three sets of 16. The daily card and board bonus draw from Base Camp. Finish a daily puzzle, game or expedition in Thinking Wilds to earn a Thinking Wilds card. Finish a daily puzzle or game, pass a trail stop or win a battle in Guardian Grove to earn a Guardian Grove card. Each region awards one card per family day. Open it on the results screen, the map or in the album. Unopened regional cards carry over.
+
+Each draw has a 55% chance of Common, 30% Uncommon, 12% Rare and 3% Ultra Rare. Each card within a rarity in a set is equally likely. Duplicates give 5 coins. There are no paid draws or streak requirements. Existing cards retain their IDs, names and quantities in Base Camp.
 
 ### Guardian Grove · Grade 3
 

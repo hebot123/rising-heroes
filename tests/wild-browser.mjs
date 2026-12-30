@@ -129,6 +129,32 @@ try {
     console.log(games[i][0] + " cleared");
   }
   assert.equal((await town()).wallet, money);
+  for (const [region, name, art] of [
+    [2, "Thinking Wilds", "cards-wilds.webp"],
+    [1, "Guardian Grove", "cards-grove.webp"],
+  ]) {
+    assert.equal((await town()).camp.rewards[region].pending, 1);
+    await click("Open " + name + " card");
+    await p.locator(".camp-feature .portrait").waitFor();
+    assert.equal(
+      await p.locator(".set-picker [aria-pressed=true] b").innerText(),
+      name,
+    );
+    assert.equal(await p.locator(".camp-grid .collector").count(), 16);
+    assert.equal(await p.locator(".camp-grid .portrait").count(), 1);
+    assert.ok(
+      (
+        await p
+          .locator(".camp-feature .portrait")
+          .evaluate((el) => getComputedStyle(el).backgroundImage)
+      ).includes(art),
+    );
+    assert.equal((await town()).camp.rewards[region].pending, 0);
+    await fit();
+    await shot("album-" + region);
+    if (region === 2) await click(/^Guardian Grove/);
+  }
+  assert.equal((await town()).wallet, money);
   await p.locator("nav").getByRole("button", { name: "Base Camp" }).click();
   await click("Parents");
   await p.locator(".wild-stat").first().waitFor();
