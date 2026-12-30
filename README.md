@@ -8,7 +8,11 @@ Each family has one hero and a separate wallet. My hero lets a child write a bio
 
 ### Base Camp
 
-Tap the board for five daily adventures. Each one pays 5 Adventure Coins once per day in your family’s time zone. Three in one day unlock a bonus card. Three across any number of days hatch a treehouse buddy. You can name your buddy, tap toys to play and drag furniture into place. Select an item from the basket if another toy covers it.
+Tap the board for five daily adventures. Each one pays 5 Adventure Coins once per day in your family’s time zone. Three in one day unlock a bonus card. You can tap toys to play and drag furniture into place. Select an item from the basket if another toy covers it.
+
+The nest starts empty. When you finish a challenge in Guardian Grove or Thinking Wilds, you have a one-in-three chance to find an egg. You’re guaranteed to find one by your third success. Three board adventures warm your egg, even across different days. Hatch it to meet a Cloud dragon, Winged fox, Fairy bunny or Forest dragon.
+
+Pets grow from Egg to Hatchling to Kid to Adult. The first snack and the first completed game of hide-and-seek each earn one heart per day. Three hearts make a kid and six make an adult. Care is free and missed days never cost hearts. Keep an adult as long as you like, or confirm **Release to the wild** to start looking for another egg. **Pets I’ve met** remembers the last name and discovery region for each released species. New species hatch first and you won’t get the same species twice in a row.
 
 Everyone starts with 15 Adventure Coins and three decorations. Finishing a quest pays 2 coins and a verified mission pays 5, in addition to any board reward. Coins buy decorations only. Your real dollar balance, taxes and bank deposits are separate. The room, coins, buddy and cards stay private to the family.
 

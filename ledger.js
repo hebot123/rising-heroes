@@ -189,7 +189,12 @@ export function act(s, a, now, parent = false) {
       if (type === "groveAnswer" || type === "wildAnswer") {
         const game = type === "groveAnswer" ? s.groveArcade : s.wild;
         if (!game.round)
-          earnRegion(s, dateKey(s, now), type === "groveAnswer" ? 1 : 2);
+          earnRegion(
+            s,
+            dateKey(s, now),
+            type === "groveAnswer" ? 1 : 2,
+            game.result,
+          );
         if (!game.round || game.round.step > a.step)
           discover(s, dateKey(s, now), "puzzle");
       }
@@ -209,7 +214,7 @@ export function act(s, a, now, parent = false) {
     case "finishFight":
       battle(s, a, now);
       if (type === "finishFight" && s.result.won) {
-        earnRegion(s, dateKey(s, now), 1);
+        earnRegion(s, dateKey(s, now), 1, s.result);
         discover(s, dateKey(s, now), "puzzle");
       }
       break;

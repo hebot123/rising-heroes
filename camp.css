@@ -493,3 +493,131 @@ button.camp-coins {
     }
   }
 }
+
+.village:not(.has-egg):before {
+  background-image: url("/nest.webp");
+}
+.nest-resident {
+  position: absolute;
+  top: 0;
+  left: 60%;
+  translate: -50% 0;
+  width: 14%;
+  padding-top: 7.4%;
+  pointer-events: none;
+}
+.nest-view {
+  flex: none;
+  width: 32%;
+  max-width: 280px;
+  aspect-ratio: 1;
+  border-radius: 24px;
+  background: url("/nest.webp") 64% 55% / 390% auto no-repeat;
+}
+.prop.egg-art {
+  clip-path: inset(0 4% 0 0);
+}
+.prop.pet-art {
+  background: url("/pets.webp") no-repeat;
+  background-size: 400% 300%;
+}
+.camp-feature:has(+ .seeking) .pet-art {
+  background: url("/nest.webp") 64% 55% / 390% auto no-repeat;
+  border-radius: 24px;
+}
+.growth ol,
+.growth-hearts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  flex-wrap: wrap;
+  list-style: none;
+}
+.growth li {
+  color: #5e566b;
+  background: white;
+  font-size: 14px;
+  border-radius: 12px;
+  padding: 5px 9px;
+}
+.growth li[aria-current] {
+  background: var(--grape);
+  color: white;
+}
+.growth-hearts {
+  color: #ac3967;
+}
+.growth small {
+  color: #5e566b;
+}
+@media (max-width: 420px) {
+  .growth ol {
+    gap: 4px;
+  }
+  .growth li {
+    padding: 5px 7px;
+    font-size: 13px;
+  }
+}
+.egg-find {
+  display: flex;
+  margin: 12px auto;
+  text-align: left;
+  border: 2px solid #aa84e2;
+}
+.egg-find .prop {
+  width: 60px;
+  flex: none;
+}
+.egg-find small {
+  color: var(--ink);
+}
+.pet-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pet-choices button {
+  flex-direction: column;
+  padding: 10px 4px;
+  overflow-wrap: anywhere;
+}
+.pet-choices .prop {
+  max-width: 112px;
+}
+.pet-choices span:not(.prop) {
+  font-size: 38px;
+}
+.pet-history > div {
+  width: 145px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.pet-history .prop {
+  max-width: 110px;
+  margin: auto;
+}
+.buddy-care .camp-head {
+  margin: 0;
+}
+.camp .release-pet {
+  background: white;
+  color: #793a55;
+  border: 1px solid #dcbaca;
+}
+.camp-feature form {
+  margin-top: 16px;
+}
+@media (max-width: 760px) {
+  .nest-view {
+    width: 65%;
+  }
+  .pet-choices button {
+    font-size: 14px;
+  }
+  .pet-history > div {
+    width: 45%;
+  }
+}

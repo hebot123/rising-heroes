@@ -1,4 +1,4 @@
-import { RegionCard } from "./Camp.jsx";
+import { RegionCard, EggFind } from "./Camp.jsx";
 import React, { useState } from "react";
 import {
   ArrowLeft,
@@ -208,6 +208,7 @@ export function Wilds({
               ? "Everyone earns a badge and 5 stars when the last hero finishes."
               : "Great practice! You already earned this reward."}
         </p>
+        <EggFind {...{ s, result, nav }} />
         <RegionCard {...{ s, now, send, busy }} region={grove ? 1 : 2} />
         <div className="choices">
           {back}

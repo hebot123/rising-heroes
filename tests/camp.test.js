@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act, create, DAY, dateKey } from "../ledger.js";
-import { campView, draw, rarity } from "../camp.js";
+import { campView, draw, rarity, stageOf } from "../camp.js";
 const now = Date.parse("2026-12-10T04:30:00Z");
 const town = () =>
   create({ zone: "America/New_York", opening: 2350, first: "2026-12-15" }, now);
@@ -31,6 +31,7 @@ test("Camp starts on existing ledgers, keeps egg warmth, protects room ownership
   const day = dateKey(s, now);
   assert.equal(campView(s, day).coins, 15);
   assert.equal(s.camp, undefined);
+  s.camp = { ...campView(s, day), foundIn: "Guardian Grove" };
   assert.throws(() => run(s, "campBonus"));
   assert.throws(() => run(s, "campBuy", { target: 10 }));
   assert.throws(() => run(s, "campMove", { target: 10, x: 40, y: 80 }));
@@ -57,6 +58,90 @@ test("Camp starts on existing ledgers, keeps egg warmth, protects room ownership
   assert.equal(s.camp.name, "Cloud");
   assert.deepEqual(s.events, events);
   assert.equal(s.wallet, 2350);
+});
+test("No starter egg, real encounters, free care, release and four distinct pets", async (t) => {
+  const { puzzle } = await import("../puzzles.js");
+  const s = town();
+  const random = t.mock.method(Math, "random", () => 0.99);
+  run(s, "campFind");
+  assert.equal(s.camp.warmth, 0);
+  assert.throws(() => run(s, "campFeed", { snack: "Apple" }));
+  assert.throws(() => run(s, "campPlay"));
+  function finish(time) {
+    run(s, "wildStart", { daily: true }, time);
+    const r = s.wild.round;
+    run(
+      s,
+      "wildAnswer",
+      { target: r.id, step: 0, values: puzzle(r).answer },
+      time,
+    );
+  }
+  finish(now);
+  finish(now);
+  assert.equal(s.camp.foundIn, undefined);
+  finish(now);
+  assert.equal(s.camp.foundIn, "Thinking Wilds");
+  assert.ok(s.wild.result.foundEgg);
+  const seen = new Set();
+  for (let i = 1; i <= 5; i++) {
+    let time = now + i * 5 * DAY;
+    if (i > 1) {
+      random.mock.mockImplementation(() => 0);
+      finish(time);
+      assert.ok(s.wild.result.foundEgg);
+    }
+    run(s, "campCreate", {}, time);
+    run(s, "campFind", {}, time);
+    run(s, "campMove", { target: 9, x: i + 40, y: 75 }, time);
+    assert.equal(stageOf(s.camp), 0);
+    run(s, "campHatch", {}, time);
+    const { coins, pet, lastPet } = s.camp;
+    assert.notEqual(pet, lastPet);
+    if (i === 1) assert.equal(pet, 16);
+    if (i <= 4) assert.ok(!seen.has(pet));
+    seen.add(pet);
+    run(s, "campName", { name: "Moss" }, time);
+    assert.throws(() => run(s, "campFeed", { snack: "bad" }, time));
+    run(s, "campFeed", { snack: "Apple" }, time);
+    run(s, "campPlay", {}, time);
+    run(s, "campFeed", { snack: "Carrot" }, time);
+    run(s, "campPlay", {}, time);
+    assert.equal(s.camp.growth, 2);
+    assert.equal(stageOf(s.camp), 1);
+    assert.throws(() =>
+      run(s, "campRelease", { target: pet, confirm: true }, time),
+    );
+    time += DAY * 2;
+    run(s, "campPlay", {}, time);
+    assert.equal(stageOf(s.camp), 2);
+    run(s, "campFeed", { snack: "Apple" }, time);
+    time += DAY;
+    run(s, "campPlay", {}, time);
+    assert.equal(stageOf(s.camp), 2);
+    assert.throws(() =>
+      run(s, "campRelease", { target: pet, confirm: true }, time),
+    );
+    run(s, "campFeed", { snack: "Apple" }, time);
+    assert.equal(stageOf(s.camp), 3);
+    assert.throws(() => run(s, "campRelease", { target: pet }, time));
+    assert.throws(() =>
+      run(
+        s,
+        "campRelease",
+        { target: 13 + ((pet - 12) % 4), confirm: true },
+        time,
+      ),
+    );
+    run(s, "campRelease", { target: pet, confirm: true }, time);
+    assert.equal(s.camp.journal[pet].name, "Moss");
+    assert.equal(s.camp.warmth, 0);
+    assert.equal(s.camp.pet, undefined);
+    assert.equal(s.camp.layout[pet], undefined);
+    assert.deepEqual(s.camp.owned, [2, 3, 9]);
+    assert.equal(s.camp.coins, coins);
+    assert.equal(s.wallet, 2350);
+  }
 });
 test("Once per local day, bonus after three, duplicates give coins only", (t) => {
   const s = town();

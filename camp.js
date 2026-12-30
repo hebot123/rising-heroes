@@ -12,7 +12,17 @@ export const furniture = [
   ["Tiny piano", 25],
   ["Telescope", 20],
 ];
-export const companions = ["Cloud dragon", "Winged fox", "Fairy bunny"];
+export const companions = [
+  "Cloud dragon",
+  "Winged fox",
+  "Fairy bunny",
+  "Forest dragon",
+];
+export const petName = (c) => c.name || companions[c.pet - 13];
+export const snacks = ["Apple", "Blueberries", "Carrot"];
+export const stages = ["Egg", "Hatchling", "Kid", "Adult"];
+export const stageOf = (c) =>
+  !c.pet ? 0 : (c.growth || 0) >= 6 ? 3 : (c.growth || 0) >= 3 ? 2 : 1;
 // Stable album IDs: each sheet is a block of 16. The first block keeps all original IDs.
 export const sets = [
   { name: "Base Camp", page: "Today", start: 0 },
@@ -93,18 +103,34 @@ export function campView(s, day) {
     warmth: 0,
     cards: {},
   };
-  return camp.today?.day === day ? camp : { ...camp, today: { day, done: [] } };
+  // Keep eggs already being warmed in the original camp.
+  const current =
+    !camp.foundIn && camp.warmth > 0 && !camp.pet
+      ? { ...camp, foundIn: "Base Camp" }
+      : camp;
+  return current.today?.day === day
+    ? current
+    : { ...current, today: { day, done: [] } };
 }
 export function discover(s, day, key) {
   const c = (s.camp = campView(s, day));
   if (c.today.done.includes(key)) return;
   c.today.done.push(key);
   c.coins += 5;
-  c.warmth = Math.min(3, c.warmth + 1);
+  if (c.foundIn && !c.pet) c.warmth = Math.min(3, c.warmth + 1);
 }
 // Unopened rewards carry over. Only validated challenge completions can earn one.
-export function earnRegion(s, day, region) {
+export function earnRegion(s, day, region, result) {
   const c = (s.camp = campView(s, day));
+  // Roll only on a finished challenge. The third success guarantees an egg.
+  if (!c.foundIn && !c.pet) {
+    c.searches = (c.searches || 0) + 1;
+    if (c.searches >= 3 || Math.random() < 1 / 3) {
+      c.foundIn = sets[region].name;
+      result.foundEgg = true;
+      delete c.searches;
+    }
+  }
   const rewards = (c.rewards ??= {});
   const reward = (rewards[region] ??= { pending: 0 });
   if (reward.day === day) return;
@@ -152,11 +178,53 @@ export function campAction(s, a, day) {
       check(a.day === day, "A new day has started. Refresh Base Camp.");
       discover(s, day, a.type === "campFind" ? "find" : "create");
       break;
-    case "campHatch":
-      check(c.warmth === 3 && !c.pet, "Your egg needs more warmth.");
-      c.pet = 13 + Math.floor(Math.random() * 3);
+    case "campHatch": {
+      check(
+        c.foundIn && c.warmth === 3 && !c.pet,
+        "Your egg needs more warmth.",
+      );
+      const available = companions
+        .map((_, i) => 13 + i)
+        .filter((id) => id !== c.lastPet);
+      const unseen = available.filter((id) => !c.journal?.[id]);
+      const pool = unseen.length ? unseen : available;
+      c.pet = pool[Math.floor(Math.random() * pool.length)];
+      c.growth = 0;
       c.owned.push(c.pet);
       c.layout[c.pet] = [52, 65];
+      break;
+    }
+    case "campRelease":
+      check(stageOf(c) === 3, "Your buddy can return to the wild as an adult.");
+      check(
+        c.pet && target === c.pet && a.confirm === true,
+        "Choose your buddy before releasing it.",
+      );
+      c.journal ??= {};
+      c.journal[c.pet] = { name: petName(c), home: c.foundIn || "Base Camp" };
+      c.lastPet = c.pet;
+      c.owned = c.owned.filter((id) => id !== c.pet);
+      delete c.layout[c.pet];
+      delete c.pet;
+      delete c.growth;
+      delete c.name;
+      delete c.foundIn;
+      delete c.today.snack;
+      delete c.today.played;
+      c.warmth = 0;
+      break;
+    case "campFeed":
+      check(
+        c.pet && snacks.includes(a.snack),
+        "Choose a snack for your buddy.",
+      );
+      if (!c.today.snack) c.growth = Math.min(6, (c.growth || 0) + 1);
+      c.today.snack = a.snack;
+      break;
+    case "campPlay":
+      check(c.pet, "Hatch your egg first.");
+      if (!c.today.played) c.growth = Math.min(6, (c.growth || 0) + 1);
+      c.today.played = true;
       break;
     case "campName":
       check(

@@ -1,4 +1,5 @@
-import { RegionCard } from "./Camp.jsx";
+import { RegionCard, EggFind } from "./Camp.jsx";
+import { petName } from "./camp.js";
 import { MathScene } from "./MathScene";
 import React, { useState, useEffect } from "react";
 import {
@@ -50,7 +51,7 @@ export function Paths({ nav, s }) {
     </div>
   );
 }
-function Hero({ s, open, send }) {
+function Hero({ s, open, send, nav }) {
   const score = stars(s),
     { level, items, companions } = kit(s, score);
   return (
@@ -89,6 +90,11 @@ function Hero({ s, open, send }) {
             {s.profile ? "My story & missions" : "Create my hero"}
           </button>
         </div>
+        {s.camp?.pet && (
+          <button className="stretch" onClick={() => nav("Mystery egg")}>
+            Visit my pet · {petName(s.camp)}
+          </button>
+        )}
         <h2>Hero skills</h2>
         {traits.map((t, i) => (
           <div className="row" key={t}>
@@ -118,7 +124,7 @@ function Hero({ s, open, send }) {
         >
           <h2>My equipment</h2>
           <label>
-            Companion
+            Adventure companion
             <select name="pet" defaultValue={s.pet}>
               {companions.map((x) => (
                 <option key={x}>{x}</option>
@@ -739,6 +745,7 @@ function Results(props) {
             : " · Already earned"}
         </p>
       )}
+      <EggFind {...props} result={r} />
       {r.won && <RegionCard {...props} region={1} />}
       <div className="choices battle-actions">
         <Replay {...props} retry />

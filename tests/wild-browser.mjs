@@ -108,6 +108,7 @@ try {
     await solveRounds("groveArcade");
   }
   assert.equal((await town()).groveArcade.wins.length, 7);
+  assert.equal((await town()).camp.foundIn, "Guardian Grove");
   assert.equal((await town()).wallet, initial);
   console.log("Grove daily, replay and seven games passed");
   await click("Base Camp");

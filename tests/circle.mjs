@@ -173,3 +173,25 @@ assert.equal(otherHero.s.camp.rewards[2].pending, 1);
 assert.deepEqual(otherHero.s.camp.cards, {});
 assert.ok(!JSON.stringify(otherHero.guild).includes('"cards"'));
 console.log("Private exploration sets and daily limits passed.");
+
+const nest = (await a("state")).s.camp;
+assert.ok(nest.foundIn);
+await a("campFind", { day: nest.today.day });
+await a("campCreate", { day: nest.today.day });
+const hatched = (await a("campHatch")).s.camp;
+assert.ok(hatched.pet);
+await a("campFeed", { snack: "Blueberries" });
+await a("campPlay");
+const cared = (await a("state")).s.camp;
+assert.equal(cared.today.snack, "Blueberries");
+assert.equal(cared.today.played, true);
+await a("campRelease", { target: cared.pet }, 400);
+await a("campRelease", { target: cared.pet, confirm: true }, 400);
+const young = (await a("state")).s;
+assert.equal(young.camp.growth, 2);
+assert.equal(young.wallet, 1234);
+assert.equal(young.camp.pet, cared.pet);
+assert.ok(!JSON.stringify((await b("state")).guild).includes("growth"));
+console.log(
+  "Synced discovery, hatch, care and adult-only release guard passed.",
+);

@@ -994,6 +994,32 @@ function App() {
           {title === "Earn Adventure Coins" && (
             <EarnCoins {...{ s, now, nav }} />
           )}
+          {title === "Release to the wild?" && (
+            <>
+              <p>
+                {item.name} will leave your treehouse. You’ll keep a picture in
+                Pets I’ve met and can find another egg while exploring.
+              </p>
+              <p>You can’t undo this goodbye.</p>
+              <div className="actions">
+                <button className="primary" onClick={close}>
+                  Keep my buddy
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    send(
+                      { type: "campRelease", target: item.id, confirm: true },
+                      "Mystery egg",
+                      "Your buddy is off on a new adventure!",
+                    )
+                  }
+                >
+                  Release to the wild
+                </button>
+              </div>
+            </>
+          )}
           {title === "Start a new expedition?" && (
             <>
               <p>

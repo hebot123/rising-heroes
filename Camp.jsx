@@ -20,6 +20,10 @@ import { dateKey, finished } from "./ledger.js";
 import {
   campView,
   companions,
+  snacks,
+  stages,
+  stageOf,
+  petName,
   portraits,
   sets,
   setSize,
@@ -53,7 +57,7 @@ const spots = [
   [62, 19],
 ];
 const indexFor = (day) => Math.floor(Date.parse(day) / 86400000) % spots.length;
-const petName = (c) => c.name || companions[c.pet - 13];
+
 const setFor = (id) => Math.floor(id / setSize);
 const count = (c, region) =>
   Object.keys(c.cards).filter((id) => region == null || setFor(id) === region)
@@ -93,13 +97,25 @@ export function RegionCard({ s, now, region, send, busy, summary = false }) {
     </small>
   );
 }
-function Art({ id, card = false }) {
+function Art({ id, card = false, stage = 3 }) {
+  if (!card && id >= 13)
+    return (
+      <span
+        className="prop pet-art"
+        data-stage={stages[stage]}
+        aria-hidden="true"
+        style={{
+          backgroundPosition:
+            ((id - 13) * 100) / 3 + "% " + [null, -2, 44, 94][stage] + "%",
+        }}
+      />
+    );
   const tile = id % setSize;
   return (
     <span
       data-set={card ? setFor(id) : undefined}
       aria-hidden="true"
-      className={card ? "portrait" : "prop"}
+      className={card ? "portrait" : id === 12 ? "prop egg-art" : "prop"}
       style={{
         backgroundPosition:
           ((tile % 4) * 100) / 3 +
@@ -218,33 +234,43 @@ export function CampMap({ s, now, nav, send, busy, payday, open }) {
           </button>
         </div>
       </div>
-      <div className="village">
+      <div className={"village" + (c.foundIn && !c.pet ? " has-egg" : "")}>
+        {c.pet && (
+          <div className="nest-resident">
+            <Art id={c.pet} stage={stageOf(c)} />
+          </div>
+        )}
         <div className="camp-locations">
-          {["Treehouse", "Board", c.pet ? "Buddy" : "Egg", "Shop"].map(
-            (title, i) => (
-              <button
-                key={i}
-                style={{ left: [15, 39, 60, 85][i] + "%" }}
-                onClick={() => nav(campPages[i])}
-              >
-                <b>{title}</b>
-                <span>
-                  {
-                    [
-                      "Decorate",
-                      Math.min(3, done.length) + "/3 done",
-                      c.pet
-                        ? petName(c)
+          {[
+            "Treehouse",
+            "Board",
+            c.pet ? "Buddy" : c.foundIn ? "Egg" : "Nest",
+            "Shop",
+          ].map((title, i) => (
+            <button
+              key={i}
+              style={{ left: [15, 39, 60, 85][i] + "%" }}
+              onClick={() => nav(campPages[i])}
+            >
+              <b>{title}</b>
+              <span>
+                {
+                  [
+                    "Decorate",
+                    Math.min(3, done.length) + "/3 done",
+                    c.pet
+                      ? petName(c)
+                      : !c.foundIn
+                        ? "Explore"
                         : c.warmth === 3
                           ? "Hatch!"
                           : c.warmth + "/3 warm",
-                      "New things",
-                    ][i]
-                  }
-                </span>
-              </button>
-            ),
-          )}
+                    "New things",
+                  ][i]
+                }
+              </span>
+            </button>
+          ))}
         </div>
         {!done.includes("find") && (
           <button
@@ -270,7 +296,7 @@ export function CampMap({ s, now, nav, send, busy, payday, open }) {
 export function CampPage({ s, now, nav, page, send, busy, open }) {
   const day = dateKey(s, now),
     c = campView(s, day);
-  const props = { c, day, nav, send, busy };
+  const props = { c, day, nav, send, busy, open };
   const Body = [Room, Board, Nest, Shop, Album][campPages.indexOf(page)];
   return (
     <div className="camp">
@@ -281,7 +307,15 @@ export function CampPage({ s, now, nav, page, send, busy, open }) {
         </button>
         <Balance c={c} open={open} />
       </div>
-      <h1>{page === "Mystery egg" && c.pet ? "My buddy" : page}</h1>
+      <h1>
+        {page !== "Mystery egg"
+          ? page
+          : c.pet
+            ? "My buddy"
+            : c.foundIn
+              ? "Mystery egg"
+              : "The nest"}
+      </h1>
       <Body {...props} />
     </div>
   );
@@ -292,7 +326,7 @@ function Board({ c, day, nav, send, busy }) {
     <>
       <p>
         Pick any three for a bonus card. Each adventure earns 5 coins
-        {!c.pet && c.warmth < 3 ? " and warms your egg" : ""}.
+        {c.foundIn && !c.pet && c.warmth < 3 ? " and warms your egg" : ""}.
       </p>
       <section className="camp-list">
         {[
@@ -531,71 +565,282 @@ function Album({ c, send, busy, nav, day }) {
     </>
   );
 }
-function Nest({ c, nav, send, busy }) {
+export function EggFind({ s, result, nav }) {
+  if (!result?.foundEgg || s.camp?.pet || !s.camp?.foundIn) return null;
   return (
-    <div className="camp-feature">
-      <Art id={c.pet || 12} />
-      {c.pet ? (
-        <div>
-          <h2>{petName(c)}</h2>
-          <p>
-            Your {companions[c.pet - 13].toLowerCase()} lives in the treehouse.
-            Tap your buddy to play!
-          </p>
-          <form
-            className="camp-tools"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(
-                { type: "campName", name: e.target.elements.nickname.value },
-                null,
-                "Name saved!",
-              );
-            }}
-          >
-            <input
-              name="nickname"
-              aria-label="Buddy name"
-              placeholder="Choose a name"
-              maxLength={20}
-              required
-              defaultValue={c.name}
+    <button className="egg-find" onClick={() => nav("Mystery egg")}>
+      <Art id={12} />
+      <span>
+        You found a mystery egg!<small>Visit the nest in Base Camp</small>
+      </span>
+      <ChevronRight />
+    </button>
+  );
+}
+function BuddyCare({ c, send, busy }) {
+  const [game, setGame] = useState(null);
+  const [feeding, feed] = useState(false);
+  const [note, say] = useState("");
+  const name = petName(c);
+  function startGame() {
+    feed(false);
+    setGame({ hiding: Math.floor(Math.random() * 3), checked: [] });
+    say("Where is " + name + " hiding? Tap a spot.");
+  }
+  function look(i) {
+    if (i === game.hiding) {
+      setGame(null);
+      say("You found " + name + "!");
+      send({ type: "campPlay" });
+    } else {
+      setGame({ ...game, checked: [...game.checked, i] });
+      say("A little rustle… Try another spot!");
+    }
+  }
+  return (
+    <section className={"buddy-care" + (game ? " seeking" : "")}>
+      <div className="camp-head">
+        <h2>Time together</h2>
+        <small>Free to play</small>
+      </div>
+      {stageOf(c) !== 3 && (
+        <small>
+          Earn one heart for the first snack and one for the first game each
+          day. Your hearts stay if you take a break.
+        </small>
+      )}
+      <div className="camp-tools">
+        <button
+          onClick={() => {
+            feed(true);
+            setGame(null);
+            say("Choose a snack for " + name + ".");
+          }}
+          disabled={busy}
+        >
+          Feed{" "}
+          <Heart size={18} fill={c.today.snack ? "currentColor" : "none"} />
+        </button>
+        <button onClick={startGame} disabled={busy || !!game}>
+          Play hide-and-seek{" "}
+          <Heart size={18} fill={c.today.played ? "currentColor" : "none"} />
+        </button>
+      </div>
+      <p role="status">
+        {note ||
+          [
+            c.today.snack && "Snack today · " + c.today.snack,
+            c.today.played && "You played together today!",
+          ]
+            .filter(Boolean)
+            .join(" · ") ||
+          "Pick a snack or play together."}
+      </p>
+      {feeding && (
+        <div className="pet-choices">
+          {snacks.map((snack, i) => (
+            <button
+              disabled={busy}
+              key={snack}
+              onClick={() => {
+                feed(false);
+                say(
+                  name +
+                    [
+                      " crunches the apple!",
+                      " has a blue nose!",
+                      " nibbles the carrot!",
+                    ][i],
+                );
+                send({ type: "campFeed", snack });
+              }}
+            >
+              <span aria-hidden="true">{["🍎", "🫐", "🥕"][i]}</span>
+              {snack}
+            </button>
+          ))}
+        </div>
+      )}
+      {game && (
+        <div className="pet-choices">
+          {[1, 4, 5].map((id, i) => (
+            <button
+              disabled={busy || game.checked.includes(i)}
+              onClick={() => look(i)}
+              key={id}
+            >
+              <Art id={id} />
+              {game.checked.includes(i)
+                ? "Empty"
+                : ["Chair", "Plant", "Books"][i]}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+function Growth({ c }) {
+  const stage = stageOf(c);
+  const hearts = c.growth || 0;
+  return (
+    <div className="growth" aria-live="polite">
+      <ol aria-label="Pet stages">
+        {stages.map((title, i) => (
+          <li key={title} aria-current={i === stage ? "step" : undefined}>
+            {title}
+          </li>
+        ))}
+      </ol>
+      {stage > 0 && (
+        <div className="growth-hearts">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Heart
+              key={i}
+              size={20}
+              fill={i < hearts ? "currentColor" : "none"}
             />
-            <button disabled={busy}>Save name</button>
-          </form>
-          <button className="primary" onClick={() => nav("Treehouse")}>
-            Visit treehouse
-          </button>
+          ))}
+          <b>{hearts}/6</b>
+        </div>
+      )}
+      {stage === 3 ? (
+        <small>
+          All grown up! You can stay together or let your buddy return to the
+          wild.
+        </small>
+      ) : (
+        stage > 0 && (
+          <small>
+            {3 * stage - hearts} {3 * stage - hearts === 1 ? "heart" : "hearts"}{" "}
+            until {stages[stage + 1]}. Only adults can return to the wild.
+          </small>
+        )
+      )}
+    </div>
+  );
+}
+function Nest({ c, nav, send, busy, open }) {
+  return (
+    <>
+      {!c.pet && !c.foundIn ? (
+        <div className="camp-feature">
+          <div className="nest-view" aria-hidden="true" />
+          <div>
+            <h2>Who will move in?</h2>
+            <p>
+              Finish a puzzle, a game or a trail challenge. You might find a
+              mystery egg along the way!
+            </p>
+            <div className="camp-tools">
+              <button onClick={() => nav("Arena")}>Guardian Grove</button>
+              <button onClick={() => nav("Wilds")}>Thinking Wilds</button>
+            </div>
+          </div>
         </div>
       ) : (
-        <div>
-          <h2>Who’s hiding inside?</h2>
-          <p>
-            Finish three board adventures to hatch your buddy. Your egg stays
-            warm overnight.
-          </p>
-          <div className="camp-tools">
-            {[1, 2, 3].map((n) => (
-              <Heart key={n} fill={c.warmth >= n ? "currentColor" : "none"} />
-            ))}
-            {c.warmth}/3 warm
-          </div>
-          {c.warmth === 3 ? (
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => send({ type: "campHatch" })}
-            >
-              Hatch my egg
-            </button>
+        <div className="camp-feature">
+          <Art id={c.pet || 12} stage={stageOf(c)} />
+          {c.pet ? (
+            <div>
+              <h2>{petName(c)}</h2>
+              <p>
+                Your {companions[c.pet - 13].toLowerCase()} lives in the
+                treehouse.{" "}
+                {c.foundIn && "You found the egg in " + c.foundIn + "."}
+              </p>
+              <Growth c={c} />
+              <form
+                className="camp-tools"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  send(
+                    {
+                      type: "campName",
+                      name: e.target.elements.nickname.value,
+                    },
+                    null,
+                    "Name saved!",
+                  );
+                }}
+              >
+                <input
+                  name="nickname"
+                  aria-label="Buddy name"
+                  placeholder="Choose a name"
+                  maxLength={20}
+                  required
+                  defaultValue={c.name}
+                />
+                <button disabled={busy}>Save name</button>
+              </form>
+              <button className="primary" onClick={() => nav("Treehouse")}>
+                Visit treehouse
+              </button>
+            </div>
           ) : (
-            <button onClick={() => nav("Adventure board")}>
-              Adventure board
-            </button>
+            <div>
+              <h2>Who’s hiding inside?</h2>
+              <Growth c={c} />
+              <p>
+                You found this egg in {c.foundIn}! Finish three board adventures
+                to hatch your buddy. Your egg stays warm overnight.
+              </p>
+              <div className="camp-tools">
+                {[1, 2, 3].map((n) => (
+                  <Heart
+                    key={n}
+                    fill={c.warmth >= n ? "currentColor" : "none"}
+                  />
+                ))}
+                {c.warmth}/3 warm
+              </div>
+              {c.warmth === 3 ? (
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => send({ type: "campHatch" })}
+                >
+                  Hatch my egg
+                </button>
+              ) : (
+                <button onClick={() => nav("Adventure board")}>
+                  Adventure board
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
-    </div>
+      {c.pet && <BuddyCare key={c.pet} {...{ c, send, busy }} />}
+      {c.journal && (
+        <section>
+          <h2>Pets I’ve met</h2>
+          <div className="camp-tools pet-history">
+            {Object.entries(c.journal).map(([id, entry]) => (
+              <div key={id}>
+                <Art id={Number(id)} />
+                <b>{entry.name}</b>
+                <small>
+                  {companions[id - 13]} · {entry.home}
+                </small>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {stageOf(c) === 3 && (
+        <button
+          className="release-pet"
+          disabled={busy}
+          onClick={() =>
+            open("Release to the wild?", { id: c.pet, name: petName(c) })
+          }
+        >
+          Release to the wild
+        </button>
+      )}
+    </>
   );
 }
 function Shop({ c, nav, busy, send }) {
@@ -641,7 +886,9 @@ function Shop({ c, nav, busy, send }) {
   );
 }
 
-const sizes = [26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15];
+const sizes = [
+  26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19,
+];
 const reactions = [
   "A perfect spot for a nap…",
   "Boing! This seat is springy!",
@@ -807,7 +1054,7 @@ function Room({ c, send, busy, nav }) {
                 }
               }}
             >
-              <Art id={id} />
+              <Art id={id} stage={stageOf(c)} />
             </button>
           );
         })}
@@ -819,6 +1066,9 @@ function Room({ c, send, busy, nav }) {
               ? label(picked) + " is here!"
               : "Choose a toy from your basket.")}
         </b>
+        {picked === c.pet && c.pet && (
+          <button onClick={() => nav("Mystery egg")}>Feed or play</button>
+        )}
         {picked != null && c.layout[picked] && (
           <button
             disabled={busy}
@@ -847,7 +1097,7 @@ function Room({ c, send, busy, nav }) {
                 c.layout[id] ? play(id) : place(id, ...openSpot(c.layout))
               }
             >
-              <Art id={id} />
+              <Art id={id} stage={stageOf(c)} />
               {c.layout[id] ? "Select" : "Place"}
             </button>
           ))}

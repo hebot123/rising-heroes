@@ -52,6 +52,9 @@ try {
   };
   await see("Starlands");
   await screen("village");
+  await click(/^Nest/);
+  await see("Who will move in?");
+  await home();
   assert.equal(await filter(".village", "::before"), "none");
   assert.equal(await filter(".paths button"), "none");
   await earn();
@@ -127,11 +130,20 @@ try {
   await click("Card album");
   await click("Open bonus card");
   await see("Both cards opened");
-  await home();
+  // Simulate an existing family's ready-to-hatch egg in this isolated practice tab.
+  await p.evaluate(() => {
+    const key = "rising-heroes.practice.v1";
+    const db = JSON.parse(sessionStorage.getItem(key));
+    if (db.town.camp.warmth !== 0) throw Error("No warmth without a discovery");
+    db.town.camp.warmth = 3;
+    sessionStorage.setItem(key, JSON.stringify(db));
+  });
+  await p.reload();
   await click(/^Egg/);
   await earn();
   await click("Close");
   await click("Hatch my egg");
+  await screen("buddy");
   await p.getByLabel("Buddy name").fill("Pebbles");
   await click("Save name");
   await see("Pebbles");
@@ -140,6 +152,46 @@ try {
   await click("Pebbles");
   await see("Put away Pebbles");
   assert.ok((await teddy.boundingBox()).x > pos.x + 60);
+  await click("Feed or play");
+  for (const [i, stage] of ["Hatchling", "Kid", "Adult"].entries()) {
+    if (i) {
+      await p.evaluate(() => {
+        const key = "rising-heroes.practice.v1";
+        const db = JSON.parse(sessionStorage.getItem(key));
+        db.shift += 86400000;
+        sessionStorage.setItem(key, JSON.stringify(db));
+      });
+      await p.reload();
+      await click(/^Buddy/);
+    }
+    assert.equal(await button("Release to the wild").count(), 0);
+    await click("Feed");
+    await click(/Apple/);
+    await see("crunches the apple");
+    await click("Play hide-and-seek");
+    for (const choice of ["Chair", "Plant", "Books"]) {
+      if (!(await p.locator(".pet-choices").count())) break;
+      await click(choice);
+    }
+    await see("You found Pebbles");
+    await p.locator('.pet-art[data-stage="' + stage + '"]').waitFor();
+    assert.equal(
+      await p.locator('.growth [aria-current="step"]').innerText(),
+      stage,
+    );
+    await screen(stage);
+  }
+  await click("Release to the wild");
+  await click("Keep my buddy");
+  await see("Pebbles");
+  await click("Release to the wild");
+  await p
+    .getByRole("dialog")
+    .getByRole("button", { name: "Release to the wild" })
+    .tap();
+  await see("Pets I’ve met");
+  await see("Who will move in?");
+  await screen("journal");
   await home();
   await click(/Guardian Grove/);
   await screen("grove");
