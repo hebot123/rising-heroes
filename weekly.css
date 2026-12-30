@@ -1,0 +1,177 @@
+.week-recap {
+  margin: 0 0 16px;
+  padding: 16px;
+  color: #673613;
+  background: #ffe7a5;
+}
+.weekly {
+  overflow-wrap: anywhere;
+}
+.week-tools,
+.week-pickers {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.week-tools {
+  justify-content: space-between;
+}
+.week-tools strong {
+  color: var(--muted);
+  font-size: 15px;
+}
+.week-banner {
+  border-radius: 26px;
+  padding: clamp(20px, 4vw, 36px);
+  margin-bottom: 16px;
+  color: white;
+  background:
+    linear-gradient(90deg, #23204afc, #2e245dd9 50%, #28195786),
+    url("/wilds.webp") center 55% / cover;
+}
+.week-banner small {
+  color: #ffdd86;
+  font-size: 14px;
+  letter-spacing: 1.5px;
+  margin: 0 0 10px;
+}
+.week-banner h2 {
+  font-size: clamp(25px, 3vw, 35px);
+  line-height: 1.17;
+  display: block;
+  max-width: 760px;
+  white-space: pre-line;
+}
+.week-banner p {
+  color: #fff;
+  max-width: 650px;
+  font-size: 16px;
+  margin: 16px 0 0;
+}
+.week-editor {
+  background: #ede7fc;
+  color: #513686;
+  padding: 14px 18px;
+  border-radius: 17px;
+  margin-bottom: 16px;
+}
+.week-editor summary {
+  cursor: pointer;
+  font-weight: 900;
+}
+.week-approval {
+  margin-top: 14px;
+  max-width: 620px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.week-approval label span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.week-approval .pick {
+  font-size: 15px;
+  align-items: flex-start;
+}
+.week-approval .pick input {
+  flex: none;
+}
+.week-pickers label {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #e6f7ef;
+  color: #185442;
+  border-radius: 14px;
+  min-height: 48px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.week-pickers label:focus-within {
+  outline: 3px solid var(--grape);
+}
+.week-pickers input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.week-preview,
+.week-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  margin-top: 16px;
+}
+.week-preview img,
+.week-grid img {
+  width: 100%;
+  border-radius: 16px;
+  display: block;
+  max-height: 450px;
+  object-fit: contain;
+  background: #252043;
+}
+.week-grid article {
+  border: 2px solid #eee7f6;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fffcf8;
+  align-self: start;
+}
+.week-grid img {
+  border-radius: 0;
+}
+.week-content {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.week-content h3 {
+  display: block;
+}
+.week-grid article.featured {
+  border-color: #efb443;
+  background: #fff5d7;
+}
+.week-grid button[aria-pressed="true"] {
+  background: #683896;
+  color: white;
+  cursor: default;
+}
+.week-win,
+.week-notice {
+  display: block;
+  background: #fff2c5;
+  color: #75450c;
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+.weekly .warning {
+  position: sticky;
+  top: 112px;
+  z-index: 3;
+}
+@media (max-width: 500px) {
+  .week-tools {
+    font-size: 14px;
+  }
+  .week-tools strong {
+    font-size: 14px;
+  }
+  .week-pickers label {
+    flex: 1;
+    padding: 10px;
+    font-size: 15px;
+  }
+  .week-tools button {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}

@@ -58,6 +58,7 @@ import {
 
 import { deviceRequest, downloadBackup, syncActive } from "./device.js";
 import { Paths, Starlands, Guild } from "./Starlands";
+import { SundayRecap } from "./WeeklyChallenge.jsx";
 import { traits } from "./heroes";
 const onDevice = import.meta.env.MODE === "pages";
 const base = import.meta.env.BASE_URL;
@@ -554,6 +555,12 @@ function App() {
               payday={pay.toFormat("cccc")}
             />
             <Paths s={s} nav={nav} />
+            {payload.guild?.sunday && (
+              <SundayRecap
+                key={payload.guild.id + payload.guild.sunday}
+                nav={nav}
+              />
+            )}
             <SchoolLink s={s} nav={nav} />
             <Adventure s={s} open={open} />
             {moneyCards}

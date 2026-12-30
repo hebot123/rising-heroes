@@ -4,15 +4,20 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import path from "node:path";
 // Run with node --experimental-test-module-mocks and LOCAL_SYNC=1 for in-memory cloud storage.
+let testSunday;
 async function isolatedSync() {
   const { mock } = await import("node:test");
-  let saved;
+  const realTime = Date.now;
+  mock.method(Date, "now", () => testSunday ?? realTime());
+  const blobs = new Map();
   mock.module("@vercel/blob", {
     namedExports: {
-      get: async () =>
-        saved ? { stream: saved, blob: { etag: "fixture" } } : null,
+      get: async (path) =>
+        blobs.has(path)
+          ? { stream: blobs.get(path), blob: { etag: "fixture" } }
+          : null,
       put: async (path, contents) => {
-        saved = contents;
+        blobs.set(path, contents);
       },
     },
   });
@@ -39,7 +44,11 @@ async function isolatedSync() {
     await sync(
       {
         method: req.method(),
-        headers: { ...req.headers(), origin: "https://hebot123.github.io" },
+        headers: {
+          ...req.headers(),
+          origin: "https://hebot123.github.io",
+          "x-real-ip": String(route.request().frame().page() === a ? "a" : "b"),
+        },
         body: req.postDataJSON(),
       },
       res,
@@ -144,6 +153,85 @@ try {
   await see(b, updated);
   console.log("Synced spelling score, town rename and stable backup ID passed");
   await click(a, "Exit");
+  if (process.env.LOCAL_SYNC) {
+    const second = await tab();
+    try {
+      await click(second, "Parents");
+      await click(second, "Family setup");
+      await fill(second, "townName", "Tower Builders");
+      await fill(second, "parent", password);
+      await click(second, "Create family town");
+      await unlock(second);
+      await click(second, "Create sync account");
+      await fill(second, "pass", password);
+      await click(second, "Start syncing");
+      await click(second, "Done");
+      await click(second, "Weekly Challenge");
+      await second.locator(".week-editor summary").click();
+      await fill(
+        second,
+        "prompt",
+        "Build the tallest tower with things you find around the house.",
+      );
+      await fill(second, "pass", password);
+      await click(second, "Post challenge");
+      await see(second, "Your challenge is live");
+      await click(a, "Weekly Challenge");
+      await see(a, "Build the tallest tower");
+      await a
+        .locator(".week-pickers input")
+        .last()
+        .setInputFiles("public/icon.png");
+      await a.locator(".week-preview img").waitFor();
+      await a.locator('[name="approved"]').check();
+      await fill(a, "pass", password);
+      await click(a, "Approve and share photo");
+      await see(a, "Your photo is in the gallery");
+      assert.equal(
+        await a.getByRole("button", { name: "Vote for this" }).count(),
+        0,
+      );
+      await second.setViewportSize({ width: 375, height: 812 });
+      await click(second, "Refresh gallery");
+      await click(second, "Vote for this");
+      await see(second, "Your family’s vote");
+      assert.ok(
+        await second.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      if (process.env.WEEK_SHOT)
+        await second.screenshot({ path: "work/weekly.png", fullPage: true });
+      await second.reload();
+      await click(second, "Weekly Challenge");
+      await see(second, "Your family’s vote");
+      if (process.env.REGISTRATION_ONLY) {
+        const { schedule } = await import("../weekly.js");
+        const zone = await a.evaluate(
+          () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+        );
+        testSunday = schedule(Date.now(), zone).end + 1000;
+        await a.reload();
+        await see(a, "Your family won!");
+        await click(a, /See results/);
+        await see(a, "Sunday results");
+        await see(a, "1 vote");
+        await second.reload();
+        await see(second, "Sunday winner!");
+        console.log("Sunday rollover and in-app announcements passed");
+      }
+      await click(a, "Remove photo");
+      await a.locator('.week-gallery [name="pass"]').fill(password);
+      await click(a, "Confirm removal");
+      await see(a, "Photo removed");
+      await click(a, "Back to Base Camp");
+      console.log(
+        "Weekly challenge through isolated cloud API, photo approval, voting, reload and withdrawal passed",
+      );
+    } finally {
+      await second.close();
+    }
+  }
   console.log("Independent registration and second-device sign-in passed");
   if (process.env.REGISTRATION_ONLY) process.exitCode = 0;
   else {

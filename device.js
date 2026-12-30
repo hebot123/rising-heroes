@@ -38,6 +38,7 @@ async function syncRequest(action, link) {
     const result = await response.json();
     if (!response.ok)
       throw Error(result.error || "Sync unavailable. Refresh and try again.");
+    if (action.type === "weekly") return result;
     const { session, ...payload } = result;
     requireThat(
       session && payload.cloud && payload.s,
@@ -143,6 +144,17 @@ export function downloadBackup(town) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
+export async function weeklyRequest(data) {
+  const link = JSON.parse(localStorage.getItem(syncKey));
+  const message = "Sign in to your synced town again.";
+  requireThat(link?.session, message);
+  const result = await syncRequest(
+    { ...data, type: "weekly", id: crypto.randomUUID() },
+    link,
+  );
+  requireThat(result.gallery || result.unchanged || result.recap, message);
+  return result;
+}
 export async function deviceRequest(action) {
   requireThat(
     navigator.locks,

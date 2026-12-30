@@ -223,7 +223,7 @@ export function Wilds({
           {back}
           {result.team ? (
             <button className="primary" onClick={() => nav("Guild")}>
-              Guild hall
+              Weekly Challenge
             </button>
           ) : (
             <>
@@ -281,7 +281,7 @@ export function Wilds({
         <p>
           {grove
             ? "Earn 3 stars and a badge the first time you finish each game. All coins are pretend."
-            : "Play with friends from Guild hall. Market coins and supplies are pretend."}
+            : "Play with friends from Weekly Challenge. Market coins and supplies are pretend."}
         </p>
       </>
     );

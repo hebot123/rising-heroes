@@ -1,3 +1,5 @@
+import { weeklyView, updateWeekly } from "../weekly.js";
+import { DateTime } from "luxon";
 import { guild } from "../guild.js";
 import { get, put } from "@vercel/blob";
 import {
@@ -182,6 +184,71 @@ export default async function sync(req, res) {
       : type !== "lock" && valid(secret, a.admin, scope, now)
         ? a.admin
         : null;
+    const founder = root.s ? "home" : Object.keys(root.guild.families)[0];
+    const challengeZone = group.get(founder).s.zone;
+    if (type === "weekly") {
+      const writeGallery = !["read", "recap"].includes(a.operation);
+      const parent = writeGallery && a.operation !== "vote";
+      if (parent) {
+        if (!rateLimit(req, now))
+          return fail(429, "Wait a minute before trying again.");
+        if (
+          typeof a.pass !== "string" ||
+          a.pass.length > 128 ||
+          !equal(
+            scryptSync(a.pass, record.salt, 32).toString("hex"),
+            record.digest,
+          )
+        )
+          return fail(403, "Check your parent password.");
+      }
+      const weeklyPath = path.replace(".json", "-weekly.json");
+      const galleryFile = await get(weeklyPath, {
+        access: "private",
+        useCache: false,
+        headers: { "Accept-Encoding": "identity" },
+      });
+      const store = galleryFile
+        ? await new Response(galleryFile.stream).json()
+        : { zone: challengeZone, rounds: [] };
+      if (writeGallery) {
+        try {
+          await updateWeekly(
+            store,
+            a,
+            familyId,
+            founder === familyId,
+            parent,
+            now,
+          );
+        } catch (e) {
+          return fail(400, e.message);
+        }
+        await put(weeklyPath, JSON.stringify(store), {
+          access: "private",
+          addRandomSuffix: false,
+          contentType: "application/octet-stream",
+          ...(galleryFile
+            ? { ifMatch: galleryFile.blob.etag.replace(/^W\//, "") }
+            : { allowOverwrite: false }),
+        });
+      }
+      const gallery = weeklyView(store, familyId, founder === familyId, now);
+      if (a.operation === "recap") {
+        const winners =
+          gallery.previous?.entries
+            .filter((e) => e.winner)
+            .map((e) => ({ number: e.number, mine: e.mine })) || [];
+        return res.json({ recap: winners });
+      }
+      if (
+        !writeGallery &&
+        a.version === store.version &&
+        a.start === gallery.start
+      )
+        return res.json({ unchanged: true, now });
+      return res.json({ gallery });
+    }
     const before = s.notices.length;
     tick(s, now);
     const advanced = s.notices.length !== before;
@@ -201,6 +268,8 @@ export default async function sync(req, res) {
     }
     if (write || advanced) s.rev++;
     const shared = group.view(familyId, !!admin);
+    const circleDate = DateTime.fromMillis(now, { zone: challengeZone });
+    if (circleDate.weekday === 7) shared.sunday = circleDate.toISODate();
     if (boot || write || advanced) {
       await put(path, JSON.stringify(root), {
         access: "private",

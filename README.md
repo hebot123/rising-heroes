@@ -55,16 +55,24 @@ Open **Thinking Wilds** from Base Camp. The seven islands cover patterns, evalua
 
 - **Daily puzzle** awards two stars once per family date. **Game room** offers eight replayable three-round games. Game currency is pretend.
 - Solo puzzles adjust the next difficulty after a first-try solve or multiple misses. Each completed puzzle saves progress. A reset clears the current selection. A restart replaces the active round after confirmation.
-- **Guild hall** lets approved friends pick the same game. Each plays their part independently. All get the team reward once everyone finishes.
+- **Weekly Challenge → Friends & teams** lets approved friends pick the same game. Each plays their part independently. All get the team reward once everyone finishes.
 - **Guild Masters** shows family-only first-try counts and recent trends. The report includes Wilds games and puzzles. It does not measure grade-level proficiency.
 
 Include `wild.js` and `puzzles.js` in the sync service deployment. Run `npm run build:pages` then `node tests/wild-browser.mjs` for browser coverage. Original visual problems use diagrams and multi-step reasoning inspired by [Think Academy’s Grade 3 overview](https://www.thethinkacademy.com/blog/think-academy-2026-spring-grade-3-math-course-introduction/).
+
+### Weekly Challenge
+
+Open **Weekly Challenge** from Base Camp on a synced device. The first parent to post sets the challenge for the entire circle. The prompt can be edited until a photo arrives. Each family may share one photo after a parent previews it, checks the approval box and confirms the parent password. Show only the creation. All signed-in families can see the numbered entries, including families outside the friend list.
+
+Each family has one changeable vote for another family's entry. Photos and votes close at the end of Saturday in the founding family's time zone. Winners appear on Sunday in Base Camp and the gallery. Tied entries share the win. Results stay available during the next challenge. Removing a photo clears its votes during the challenge and preserves final scores after closing. The submitting parent, challenge host or founding parent can remove photos.
+
+Deploy `weekly.js` and `sharp` with the sync service. The private gallery is separate from the family ledger and never included in backups. Only the current and preceding weeks are displayed. Older data is discarded on the next gallery write. Use `LOCAL_SYNC=1` and `REGISTRATION_ONLY=1` with `node --experimental-test-module-mocks tests/sync.mjs` for isolated browser coverage.
 
 ### Playing with friends on the synced website
 
 1. In Guild Masters, create a single-use invitation and give it privately to another parent. It expires after 48 hours. This circle supports up to 16 families.
 2. Both families create separate sync accounts first. The receiving parent enters the invitation under **Guild Masters → Family connections** and selects **Request friendship**.
-3. Keep the family ID shown in Guild hall for signing in on another device. Confirm the ID with the inviting parent, who approves the connection in Guild Masters.
+3. Keep the family ID shown under Friends & teams for signing in on another device. Confirm the ID with the inviting parent, who approves the connection in Guild Masters.
 4. Choose **Share these details with friends** to approve the nickname, avatar and bio. Edits need fresh approval. As soon as both parents approve the connection, friends see level, displayed badges, pet and gear. Teammates see contribution status. Hiding profile details leaves this progress visible. Remove the friendship to stop sharing. Dreams, balances, earnings, purchases, wish lists, individual scores and diary entries stay private. Messages are preset cheers.
 5. Choose two to six mutually approved friends including yourself. Each hero needs 8 of 10 correct in a team battle. For shared real-world missions, each parent verifies and can reward only their own child.
 

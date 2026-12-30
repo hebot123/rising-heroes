@@ -1,3 +1,4 @@
+import { WeeklyChallenge } from "./WeeklyChallenge.jsx";
 import { SkillLinks } from "./SkillLinks.jsx";
 import { pausedFight, groveBoss, lives } from "./camp.js";
 import { RegionCard, EggFind, Lifeline } from "./Camp.jsx";
@@ -25,7 +26,6 @@ import {
   RotateCcw,
   Shield,
   Trees,
-  UsersRound,
   Trophy,
   Map as MapIcon,
   ChevronRight,
@@ -47,7 +47,7 @@ export function Paths({ nav, s }) {
         <Compass /> Thinking Wilds
       </button>
       <button onClick={() => nav("Guild")}>
-        <UsersRound /> Guild hall
+        <Trophy /> Weekly Challenge
       </button>
     </div>
   );
@@ -778,7 +778,7 @@ function Results(props) {
           }
         >
           {r.team
-            ? "Guild hall"
+            ? "Weekly Challenge"
             : r.stage || r.table
               ? "Back to trail"
               : "Forest map"}
@@ -821,7 +821,7 @@ export function Starlands(props) {
               Wilds: "Thinking Wilds",
               WildPlay: "Thinking Wilds",
               Hero: "My hero",
-              Guild: "Guild hall",
+              Guild: "Weekly Challenge",
               Battle: s.fight?.stage
                 ? trails[s.fight.kind][0]
                 : "Guardian battle",
@@ -838,7 +838,10 @@ export function Starlands(props) {
       ) : page === "Hero" ? (
         <Hero {...props} />
       ) : page === "Guild" ? (
-        <Guild {...props} />
+        <>
+          <WeeklyChallenge key={props.g?.id} connected={!!props.g} />
+          <Guild {...props} />
+        </>
       ) : page === "Battle" && s.fight ? (
         <Fight key={s.fight.id} {...props} />
       ) : page === "Results" && s.result ? (
@@ -951,7 +954,7 @@ export function Guild({ s, g, send, manage = false }) {
       ) : (
         <>
           <section>
-            <h2>{manage ? "Family connections" : "My guild"}</h2>
+            <h2>{manage ? "Family connections" : "Friends & teams"}</h2>
             <small>Family ID · {g.id}</small>
             {manage && (
               <>
