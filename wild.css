@@ -134,6 +134,34 @@
   background: #e5f7f0;
   color: #165955;
 }
+.wild-correct {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+  margin-top: 18px;
+  border-radius: 18px;
+  background: #e5f7f0;
+  color: #165955;
+  text-align: left;
+}
+.wild-correct strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+}
+.wild-correct [role="status"] {
+  flex: 1 1 220px;
+}
+.wild-correct button {
+  margin-left: auto;
+  min-width: 115px;
+}
+.wild-puzzle:has(.wild-correct) :is(.wild-options, .wild-animals) button {
+  opacity: 1;
+}
 .wild-art,
 .wild-shields,
 .wild-seq,

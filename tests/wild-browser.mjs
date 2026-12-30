@@ -53,9 +53,25 @@ async function solveRounds() {
       await shot(r.game == null ? "land" + r.land : "game" + r.game);
     await fit();
     if (item.type === "memory") await click("Hide and play");
+    if (item.type === "pick" && r.game === 1 && r.step === 0) {
+      await choices
+        .nth(item.choices.findIndex((v) => v !== item.answer[0]))
+        .click();
+      await p.locator(".wild-puzzle .primary").click();
+      await p.locator(".wild-feedback").waitFor();
+      assert.equal(await p.locator(".wild-correct").count(), 0);
+      assert.equal((await town()).wild.round.misses, 1);
+    }
     for (const v of item.answer)
       await choices.nth(item.choices.indexOf(v)).click();
     await p.locator(".wild-puzzle .primary").click();
+    await p.getByText("Correct!", { exact: true }).waitFor();
+    assert.equal((await town()).wild.round.step, r.step);
+    assert.equal(await p.locator(".wild-options button:enabled").count(), 0);
+    assert.equal(await p.locator(".wild-feedback").count(), 0);
+    await fit();
+    if (r.game === 1 && r.step === 0) await shot("correct");
+    await click(r.step + 1 === r.count ? "Submit" : "Next");
     await p.waitForFunction(
       (step) =>
         JSON.parse(sessionStorage.getItem("rising-heroes.practice.v1")).town

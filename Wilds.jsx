@@ -11,7 +11,7 @@ import {
   Gamepad2,
   Compass,
 } from "lucide-react";
-import { puzzle, lands, levelNames, games, walk } from "./puzzles";
+import { puzzle, lands, levelNames, games, walk, solves } from "./puzzles";
 import { unlocked, dailyKind } from "./wild";
 import { dateKey } from "./ledger";
 import "./wild.css";
@@ -473,6 +473,7 @@ function PictureClue({ p }) {
 }
 function PuzzleBoard({ r, send, busy }) {
   const p = puzzle(r),
+    [correct, setCorrect] = useState(false),
     [values, set] = useState([]),
     [hints, hint] = useState(r.game == null && r.level === 1 ? 1 : 0),
     [hidden, hide] = useState(false),
@@ -491,6 +492,7 @@ function PuzzleBoard({ r, send, busy }) {
         ? 2 * p.days + 1
         : answer.length;
   function assign(value, at) {
+    if (correct || busy) return;
     const v = Array.from({ length: answer.length }, (_, i) =>
       values[i] === value ? null : values[i] || null,
     );
@@ -517,6 +519,11 @@ function PuzzleBoard({ r, send, busy }) {
       { type: "wildAnswer", target: r.id, step: r.step, values },
       "WildPlay",
     );
+  function checkAnswer() {
+    // Leave the solved board in place until the player commits the answer.
+    if (solves(p, values)) setCorrect(true);
+    else submit();
+  }
   return (
     <section className="wild-puzzle">
       <div className="wild-meta">
@@ -526,7 +533,9 @@ function PuzzleBoard({ r, send, busy }) {
         </span>
       </div>
       <div className="track">
-        <div style={{ width: (100 * r.step) / r.count + "%" }} />
+        <div
+          style={{ width: (100 * (r.step + Number(correct))) / r.count + "%" }}
+        />
       </div>
       <h2>{p.title}</h2>
       <p className="wild-question">{p.q}</p>
@@ -614,6 +623,7 @@ function PuzzleBoard({ r, send, busy }) {
             {p.animals.map((name, j) => (
               <button
                 key={name}
+                disabled={correct || busy}
                 aria-pressed={j === slot}
                 onClick={() => select(j)}
                 onDragOver={(e) => e.preventDefault()}
@@ -673,9 +683,10 @@ function PuzzleBoard({ r, send, busy }) {
           {choices.map((v) => (
             <button
               key={v}
-              draggable={logic}
+              draggable={logic && !correct && !busy}
               onDragStart={(e) => e.dataTransfer.setData("text/plain", v)}
               disabled={
+                correct ||
                 busy ||
                 (type === "bridge" && values.includes(v)) ||
                 (route && !walk(p, [...values, v])) ||
@@ -691,52 +702,78 @@ function PuzzleBoard({ r, send, busy }) {
           ))}
         </div>
       )}
-      {r.misses > 0 && (
-        <p className="wild-feedback" role="status">
-          Try another way. {p.hint}
-        </p>
+      {correct ? (
+        <div className="wild-correct">
+          <div role="status">
+            <strong>
+              <Check size={21} /> Correct!
+            </strong>
+            {p.why}
+          </div>
+          <button
+            className="primary"
+            autoFocus
+            disabled={busy}
+            onClick={submit}
+          >
+            {r.step + 1 === r.count ? "Submit" : "Next"}{" "}
+            <ChevronRight size={19} />
+          </button>
+        </div>
+      ) : (
+        <>
+          {r.misses > 0 && (
+            <p className="wild-feedback" role="status">
+              Try another way. {p.hint}
+            </p>
+          )}
+          {(hints > 0 || r.misses > 1) && (
+            <p className="wild-hint">
+              {hints > 1 || r.misses > 1 ? p.why : p.hint}
+            </p>
+          )}
+          <div className="choices battle-actions">
+            <button
+              aria-label="Undo"
+              disabled={!values.length || busy}
+              onClick={() => {
+                set(logic ? [] : values.slice(0, -1));
+                if (logic) select(0);
+              }}
+            >
+              <Undo2 />
+            </button>
+            <button
+              onClick={() => {
+                set([]);
+                hide(false);
+                select(0);
+              }}
+              disabled={busy}
+            >
+              <RotateCcw size={17} />
+              Reset
+            </button>
+            <button onClick={() => hint(hints + 1)} disabled={hints >= 2}>
+              <Lightbulb size={17} />
+              {hints ? "More help" : "Hint"}
+            </button>
+            <button
+              className="primary"
+              disabled={!ready || busy}
+              onClick={checkAnswer}
+            >
+              {p.x
+                ? "Cast spell"
+                : type === "bridge"
+                  ? "Cross bridge"
+                  : route
+                    ? "Finish route"
+                    : "Check answer"}
+            </button>
+          </div>
+        </>
       )}
-      {(hints > 0 || r.misses > 1) && (
-        <p className="wild-hint">
-          {hints > 1 || r.misses > 1 ? p.why : p.hint}
-        </p>
-      )}
-      <div className="choices battle-actions">
-        <button
-          aria-label="Undo"
-          disabled={!values.length || busy}
-          onClick={() => {
-            set(logic ? [] : values.slice(0, -1));
-            if (logic) select(0);
-          }}
-        >
-          <Undo2 />
-        </button>
-        <button
-          onClick={() => {
-            set([]);
-            hide(false);
-            select(0);
-          }}
-          disabled={busy}
-        >
-          <RotateCcw size={17} />
-          Reset
-        </button>
-        <button onClick={() => hint(hints + 1)} disabled={hints >= 2}>
-          <Lightbulb size={17} />
-          {hints ? "More help" : "Hint"}
-        </button>
-        <button className="primary" disabled={!ready || busy} onClick={submit}>
-          {p.x
-            ? "Cast spell"
-            : type === "bridge"
-              ? "Cross bridge"
-              : route
-                ? "Finish route"
-                : "Check answer"}
-        </button>
-      </div>
     </section>
   );
 }
