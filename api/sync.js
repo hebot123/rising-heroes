@@ -284,7 +284,11 @@ export default async function sync(req, res) {
     if (s.fight)
       visible.fight = {
         ...s.fight,
-        cards: s.fight.cards.map(({ q, options }) => ({ q, options })),
+        cards: s.fight.cards.map(({ q, options, model }) => ({
+          q,
+          options,
+          model,
+        })),
       };
     return res.json({
       s: visible,

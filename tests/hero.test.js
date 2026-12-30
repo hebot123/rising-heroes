@@ -150,7 +150,7 @@ test("Checking pauses a Guardian challenge until Submit and scores first tries",
 });
 test("Word and reading rounds change and use every question", () => {
   for (const [kind, size] of [
-    [3, 8],
+    [3, 12],
     [5, passages.length],
   ]) {
     const boss = new Set();

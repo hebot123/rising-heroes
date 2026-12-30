@@ -1,3 +1,4 @@
+import { solveModel } from "./models.mjs";
 import { create } from "../ledger.js";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -58,12 +59,14 @@ assert.equal(friend.bio, "Test bio");
 assert.ok(!("wallet" in friend));
 await b("state", { familyId: "home" }, 401);
 const solve = (c) =>
-  c.q.includes("bikes")
-    ? Number(c.q.split(" ")[2]) * 2
-    : c.q
-        .split(" × ")
-        .map(Number)
-        .reduce((x, y) => x * y);
+  c.model
+    ? solveModel(c.model)
+    : c.q.includes("bikes")
+      ? Number(c.q.split(" ")[2]) * 2
+      : c.q
+          .split(" × ")
+          .map(Number)
+          .reduce((x, y) => x * y);
 await a("startFight", { kind: 1 }, 400);
 const part = (await a("startFight", { kind: 1, stage: 1 })).s.fight;
 assert.equal(part.cards.length, 5);

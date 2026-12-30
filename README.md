@@ -47,7 +47,9 @@ The trails practice selected U.S. Common Core skills. Passing scores are game ru
 | Ancient Library | Details, sequence, vocabulary and main ideas | [RL.3](https://www.thecorestandards.org/ELA-Literacy/RL/3/) and [RI.3](https://www.thecorestandards.org/ELA-Literacy/RI/3/) |
 | Golden Valley | Making change as enrichment, elapsed time, area and perimeter | [3.MD](https://www.thecorestandards.org/Math/Content/3/MD/) |
 
-Include `grade3.js` when deploying the sync service. The ledger saves checkpoints in `grove3` by mode and trail. Use independent progress and badge keys for future grade maps.
+Guardian Grove mixes three core questions with two applied problems at each regular stop. Thinking Wilds adds a reasoning problem at levels 2, 4 and 5 of each path. Both adventures use original questions and visual clues from `learning.js`.
+
+Include `grade3.js` and `learning.js` when deploying the sync service. The ledger saves checkpoints in `grove3` by mode and trail. Use independent progress and badge keys for future grade maps.
 
 ### Thinking Wilds
 

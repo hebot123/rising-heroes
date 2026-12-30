@@ -1,3 +1,4 @@
+import { reasoning } from "./learning.js";
 export const lands = [
   ["Mystic Caverns", "Patterns", "🔮", "Prism Fox", "Pattern Finder"],
   ["Raven’s Hollow", "Critical thinking", "🐦‍⬛", "Raven Sage", "Evidence Scout"],
@@ -351,6 +352,15 @@ export function puzzle(r) {
     i = r.step,
     game = r.game;
   const kind = game != null ? games[game][3] : r.land === 7 ? i : r.land;
+  // Preserve the puzzle sequence for already-started rounds and team games.
+  if (
+    r.rules >= 3 &&
+    game == null &&
+    !r.daily &&
+    i === 1 &&
+    [2, 4, 5].includes(r.level)
+  )
+    return reasoning(kind, d, rand, mix);
   const base = (type, title, q, choices, answer, hint, why, extra = {}) => ({
     type,
     title,

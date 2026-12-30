@@ -14,7 +14,7 @@ import {
   Gamepad2,
   Compass,
 } from "lucide-react";
-import { GardenPlot } from "./MathScene";
+import { GardenPlot, VisualClue } from "./MathScene";
 import { trails } from "./grade3";
 import {
   puzzle,
@@ -445,6 +445,7 @@ export function Wilds({
 }
 
 function PictureClue({ p }) {
+  if (p.model) return <VisualClue model={p.model} />;
   if (p.garden)
     return (
       <div className="gardens">

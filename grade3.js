@@ -1,3 +1,4 @@
+import { applied, editing, newTexts } from "./learning.js";
 // Guardian Grove. Stage order and progress are versioned separately from future maps.
 export const trails = [
   [
@@ -110,7 +111,7 @@ const words = [
     "runninng",
     "Double the final n in run before adding -ing.",
   ],
-  ["careful", "carefull", "carful", "Add -ful with one l to care."],
+  ["careful", "carefull", "carefule", "Add -ful with one l to care."],
   ["tried", "tryed", "tride", "Change the y in try to i before adding -ed."],
   ["helpful", "helpfull", "helful", "Keep help and add -ful."],
 ];
@@ -203,6 +204,7 @@ function language(stage) {
 }
 // Each passage has one prompt per reading skill. The first choice is the key.
 export const passages = [
+  ...newTexts,
   [
     "A gust scattered the seed packets. Nia put a stone on each one before she ran for the last packet. This time the others stayed put.",
     [
@@ -427,7 +429,7 @@ function reading(stage) {
     return card(row[0] + "\n\n" + q, a, why, [b, c]);
   });
 }
-function pool(kind, stage, tier) {
+function basics(kind, stage, tier) {
   if (kind === 3) return shuffle(language(stage));
   if (kind === 5) return shuffle(reading(stage));
   const cards = [];
@@ -660,6 +662,23 @@ function pool(kind, stage, tier) {
       }
     }
   return shuffle([...new Map(cards.map((c) => [c.q, c])).values()]);
+}
+// Interleave two application problems per stop with three core skill checks.
+function pool(kind, stage, tier) {
+  let base = basics(kind, stage, tier),
+    extra;
+  if (kind === 5) {
+    const recent = new Set(newTexts.map((row) => row[0]));
+    const isNew = (c) => recent.has(c.q.split("\n\n")[0]);
+    extra = base.filter(isNew);
+    base = base.filter((c) => !isNew(c));
+  } else if (kind === 3) {
+    extra = editing[stage - 1].map(([q, a, b, c, why]) =>
+      card(q, a, why, [b, c]),
+    );
+  } else extra = applied(kind, stage, tier, card, fractionSlips);
+  const [one, two] = shuffle(extra);
+  return [...shuffle([base[0], one, base[1]]), ...shuffle([base[2], two])];
 }
 export function gradeDeck(kind, tier, table, count, stage = 0) {
   if (table)

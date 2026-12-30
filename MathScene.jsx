@@ -317,3 +317,203 @@ export function MathScene({ question: q }) {
     </>
   );
 }
+
+export function VisualClue({ model: m }) {
+  const strip = (n, d, caption) => (
+    <div className="skill-strip" aria-label={caption}>
+      {times(d, (i) => (
+        <span key={i} className={i < n ? "filled" : ""}>
+          {m.unknown ? "?" : i < n ? m.symbol : ""}
+        </span>
+      ))}
+    </div>
+  );
+  let body;
+  switch (m.type) {
+    case "chart":
+      body = (
+        <table>
+          <caption>{m.title}</caption>
+          <tbody>
+            {m.rows.map(([name, value], i) => (
+              <tr key={i}>
+                <th scope="row">{name}</th>
+                <td>{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+      break;
+    case "key":
+      body = (
+        <>
+          <b>Reading log</b>
+          <div
+            className="book-key"
+            role="img"
+            aria-label={m.count + " book symbols"}
+          >
+            {m.symbol.repeat(m.count)}
+          </div>
+          <div>
+            {m.symbol} = {m.unit} books
+          </div>
+        </>
+      );
+      break;
+    case "grid":
+    case "array": {
+      const seats = m.type === "array";
+      body = (
+        <>
+          <div
+            className={"clue-grid " + (seats ? "seats" : "floor")}
+            role="img"
+            aria-label={
+              m.rows +
+              " rows of " +
+              m.cols +
+              (seats ? " seats" : " squares, first row shaded")
+            }
+            style={{
+              gridTemplateColumns: "repeat(" + m.cols + ",1fr)",
+              maxWidth: m.cols * 31,
+            }}
+          >
+            {times(m.rows * m.cols, (i) => (
+              <i
+                key={i}
+                style={
+                  seats
+                    ? {
+                        background:
+                          i % m.cols < m.split ? "#38739b" : "#8452c5",
+                        transform:
+                          "translateX(" +
+                          (i % m.cols < m.split ? -4 : 4) +
+                          "px)",
+                      }
+                    : { background: i < m.cols ? "#319583" : "#fff" }
+                }
+              />
+            ))}
+          </div>
+          <b>{seats ? "🎭 Stage" : "Each square fits one tile"}</b>
+        </>
+      );
+      break;
+    }
+    case "strip":
+      body = (
+        <>
+          <b>{m.label}</b>
+          {strip(
+            m.fill,
+            m.count,
+            m.unknown
+              ? m.count + " equal pieces"
+              : m.fill + " shaded sections out of " + m.count,
+          )}
+        </>
+      );
+      break;
+    case "line":
+      body = (
+        <svg
+          viewBox="0 0 320 73"
+          role="img"
+          aria-label={
+            "A line in " +
+            m.count +
+            " equal parts with a dot " +
+            m.fill +
+            " spaces after zero"
+          }
+        >
+          <path d="M20 30H300" stroke="#382f62" strokeWidth="3" />
+          {times(m.count + 1, (i) => (
+            <path
+              key={i}
+              d={"M" + (20 + (i * 280) / m.count) + " 20v20"}
+              stroke="#382f62"
+              strokeWidth="3"
+            />
+          ))}
+          <circle
+            cx={20 + (280 * m.fill) / m.count}
+            cy="30"
+            r="8"
+            fill="#713ccc"
+            stroke="white"
+            strokeWidth="2"
+          />
+          <text x="15" y="62">
+            0
+          </text>
+          <text x="296" y="62">
+            1
+          </text>
+        </svg>
+      );
+      break;
+    case "double":
+      body = (
+        <>
+          {strip(m.fill, m.count, m.fill + " of " + m.count + " parts shaded")}
+          {strip(0, m.count * 2, 2 * m.count + " blank sections")}
+        </>
+      );
+      break;
+    case "pair":
+      body = m.parts.map(([n, d]) => (
+        <div key={d}>
+          {n}/{d}
+          {strip(n, d, n + " out of " + d + " parts shaded")}
+        </div>
+      ));
+      break;
+    case "fence": {
+      const w = m.w * 22,
+        h = m.h * 22;
+      body = (
+        <svg
+          viewBox={"0 0 300 " + (h + 82)}
+          role="img"
+          aria-label={
+            "Garden " +
+            m.w +
+            " meters wide and " +
+            m.h +
+            " meters tall, wall across the top"
+          }
+        >
+          <g transform={"translate(" + (150 - w / 2) + " 38)"}>
+            <rect
+              width={w}
+              height={h}
+              fill="#bde5b3"
+              stroke="#206958"
+              strokeWidth="4"
+              strokeDasharray="7 4"
+            />
+            <path d={"M-4 0h" + (w + 8)} stroke="#87562d" strokeWidth="12" />
+            <text x={w / 2} y="-14" textAnchor="middle">
+              Wall
+            </text>
+            <text x={w + 9} y={h / 2 + 5}>
+              {m.h} m
+            </text>
+            <text x={w / 2} y={h + 25} textAnchor="middle">
+              {m.w} m
+            </text>
+          </g>
+        </svg>
+      );
+      break;
+    }
+    default:
+      return null;
+  }
+  return <div className="visual-clue">{body}</div>;
+}

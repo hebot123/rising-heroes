@@ -1662,3 +1662,92 @@ button.grove-pin {
     font-size: 14px;
   }
 }
+
+.visual-clue {
+  border: 1px solid #d8e6f3;
+  border-radius: 18px;
+  margin: 16px auto;
+  background: #f0f8ff;
+  padding: 14px;
+  width: min(100%, 410px);
+  color: #2c3756;
+  text-align: center;
+}
+.visual-clue table {
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  overflow: hidden;
+  border-radius: 12px;
+  background: white;
+}
+.visual-clue caption {
+  background: #315c81;
+  color: white;
+  padding: 9px;
+  border-radius: 12px 12px 0 0;
+}
+.visual-clue td,
+.visual-clue th {
+  padding: 7px 12px;
+  border-bottom: 1px solid #e1e8ee;
+}
+.visual-clue td {
+  text-align: right;
+  color: #523992;
+}
+.visual-clue svg {
+  display: block;
+  width: 100%;
+  max-height: 245px;
+  fill: #2c3756;
+}
+.book-key {
+  font-size: clamp(24px, 5vw, 36px);
+  margin: 6px 0;
+}
+.skill-strip {
+  display: flex;
+  margin: 10px 0;
+  border: 2px solid #215454;
+  border-radius: 8px;
+  overflow: hidden;
+  background: white;
+}
+.skill-strip span {
+  flex: 1;
+  line-height: 36px;
+  min-height: 36px;
+}
+.skill-strip span + span {
+  border-left: 2px solid #215454;
+}
+.skill-strip .filled {
+  background: #6cd5b1;
+  font-size: 23px;
+}
+.clue-grid {
+  display: grid;
+  margin: 5px auto 12px;
+}
+.clue-grid i {
+  aspect-ratio: 1;
+}
+.clue-grid.floor {
+  border: 1px solid #315c81;
+}
+.clue-grid.floor i {
+  border: 1px solid #315c81;
+}
+.clue-grid.seats {
+  gap: 4px;
+}
+.clue-grid.seats i {
+  border-radius: 45% 45% 20% 20%;
+  box-shadow: inset 0 -4px #0002;
+}
+.grove-answer .choices button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

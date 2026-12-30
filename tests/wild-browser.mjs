@@ -119,6 +119,9 @@ try {
     await p.locator(".wild-map button").nth(i).click();
     await p.locator(".trail-stops button").first().click();
     await solveRounds();
+    await p.locator(".wild-map button").nth(i).click();
+    await p.locator(".trail-stops button").nth(1).click();
+    await solveRounds();
   }
   await click(/Daily puzzle/);
   await solveRounds();

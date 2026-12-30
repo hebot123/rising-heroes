@@ -3,7 +3,7 @@ import { SkillLinks } from "./SkillLinks.jsx";
 import { pausedFight, groveBoss, lives } from "./camp.js";
 import { RegionCard, EggFind, Lifeline } from "./Camp.jsx";
 import { petName } from "./camp.js";
-import { MathScene } from "./MathScene";
+import { MathScene, VisualClue } from "./MathScene";
 import React, { useState, useEffect } from "react";
 import {
   bosses,
@@ -471,7 +471,14 @@ function Fight(props) {
           {q.q.includes("\n\n") && (
             <p className="passage">{q.q.split("\n\n")[0]}</p>
           )}
-          <MathScene key={index} question={q.q} />
+          {q.model ? (
+            <>
+              <h3 data-question={q.q}>{q.q}</h3>
+              <VisualClue model={q.model} />
+            </>
+          ) : (
+            <MathScene key={index} question={q.q} />
+          )}
           <FractionPicture question={q.q} />
           <GroveAnswer
             camp={s.camp}
@@ -790,6 +797,7 @@ function Results(props) {
           {s.review.map((q, i) => (
             <details key={i}>
               <summary>{q.q} · Reveal answer</summary>
+              {q.model && <VisualClue model={q.model} />}
               <p>
                 {q.a} · {explain(q, q.why)}
               </p>

@@ -3,6 +3,8 @@ import { chromium } from "playwright";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import path from "node:path";
+import { solveModel } from "./models.mjs";
+let lastFight;
 // Run with node --experimental-test-module-mocks and LOCAL_SYNC=1 for in-memory cloud storage.
 let testSunday;
 async function isolatedSync() {
@@ -35,6 +37,7 @@ async function isolatedSync() {
         return res;
       },
       json(json) {
+        if (json.s?.fight) lastFight = json.s.fight;
         return route.fulfill({ status, headers, json });
       },
       end() {
@@ -154,6 +157,35 @@ try {
   console.log("Synced spelling score, town rename and stable backup ID passed");
   await click(a, "Exit");
   if (process.env.LOCAL_SYNC) {
+    await click(a, "Guardian Grove");
+    await click(a, /Dragon Ridge/);
+    await click(a, /Groups of 2/);
+    await a.locator(".battle h3").waitFor();
+    assert.ok(lastFight.cards.every((c) => !c.a && !c.why));
+    assert.equal(lastFight.cards.filter((c) => c.model).length, 2);
+    for (const c of lastFight.cards) {
+      const answer = c.model
+        ? solveModel(c.model)
+        : c.q.includes("bikes")
+          ? 2 * Number(c.q.split(" ")[2])
+          : c.q
+              .split(" × ")
+              .map(Number)
+              .reduce((a, b) => a * b);
+      if (c.model) await a.locator(".visual-clue").waitFor();
+      await a.getByLabel("Answer", { exact: true }).fill(String(answer));
+      await click(a, "Check answer");
+      await see(a, "Correct!");
+      await click(
+        a,
+        c === lastFight.cards.at(-1) || lastFight.feedback.index === 4
+          ? "Submit"
+          : "Next",
+      );
+    }
+    await see(a, "Victory!");
+    await click(a, "Base Camp");
+    console.log("Synced visual questions and server scoring passed");
     const second = await tab();
     try {
       await click(second, "Parents");

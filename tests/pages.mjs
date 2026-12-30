@@ -1,3 +1,4 @@
+import { solveModel } from "./models.mjs";
 import { chromium } from "playwright";
 import express from "express";
 import { once } from "node:events";
@@ -150,12 +151,20 @@ try {
     const boss = name.source === "Multiplicus";
     for (let i = 0; i < (boss ? 20 : 5); i++) {
       const q = await p.locator(".battle h3").getAttribute("data-question");
-      const answer = q.includes("bikes")
-        ? 2 * Number(q.split(" ")[2])
-        : q
-            .split(" × ")
-            .map(Number)
-            .reduce((x, y) => x * y);
+      const model = await p.evaluate(
+        (i) =>
+          JSON.parse(sessionStorage.getItem("rising-heroes.practice.v1")).town
+            .fight.cards[i].model,
+        i,
+      );
+      const answer = model
+        ? solveModel(model)
+        : q.includes("bikes")
+          ? 2 * Number(q.split(" ")[2])
+          : q
+              .split(" × ")
+              .map(Number)
+              .reduce((x, y) => x * y);
       assert.ok(answer <= 100);
       if (boss && i === 1) {
         await p.getByLabel("Answer", { exact: true }).fill("999");

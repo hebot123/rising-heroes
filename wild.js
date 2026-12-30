@@ -52,7 +52,7 @@ export function expedition(s, a, day) {
     );
     const seed = daily ? day : team || a.id;
     w.round = {
-      rules: 2,
+      rules: 3,
       grove,
       id: a.id,
       seed,
