@@ -168,17 +168,31 @@ const spellings = [
   ["rabbit", "A hopping animal with long ears", "🐰"],
   ["school", "Where you go to learn", "🏫"],
 ];
+// Four number choices built from likely mistakes, then from nearby numbers.
+// How many wrong choices fall below the answer varies, so size gives no clue.
+function numberChoices(n, slips, rand, mix) {
+  const pool = [
+    ...new Set([
+      ...mix(slips),
+      ...mix([n - 1, n + 1, n - 2, n + 2, n - 3, n + 3]),
+    ]),
+  ].filter((v) => v > 0 && v !== n);
+  const low = pool.filter((v) => v < n),
+    high = pool.filter((v) => v > n);
+  const below = Math.min(rand(4), low.length);
+  return [n, ...low.slice(0, below), ...high.slice(0, 3 - below)].map(String);
+}
 function grovePuzzle(r, rand, mix) {
   const kind = r.land,
     d = r.difficulty;
   const base = { kind, title: groveGames[kind][0] };
   const numbers = (n, k = 1) =>
     Array.from({ length: n }, (_, i) => String(i + k));
-  const pick = (n, other) => ({
+  const pick = (n, slips, other) => ({
     ...base,
     ...other,
     type: "pick",
-    choices: mix([n, n + 1, n - 1, n + 3].map(String)),
+    choices: mix(numberChoices(n, slips, rand, mix)),
     answer: [String(n)],
   });
   if (kind === 0) {
@@ -207,7 +221,14 @@ function grovePuzzle(r, rand, mix) {
   if (kind === 1) {
     const rows = 2 + rand(2 + d),
       cols = 2 + rand(4 + d);
-    return pick(rows * cols, {
+    const slips = [
+      rows + cols,
+      (rows - 1) * cols,
+      (rows + 1) * cols,
+      rows * (cols - 1),
+      rows * (cols + 1),
+    ];
+    return pick(rows * cols, slips, {
       rows,
       cols,
       q: "Each tree grows the same number of apples. How many apples can the dragon pick?",
@@ -218,7 +239,7 @@ function grovePuzzle(r, rand, mix) {
   if (kind === 2) {
     const groups = 2 + rand(2 + d),
       n = 2 + rand(4 + d);
-    return pick(n, {
+    return pick(n, [groups, n + groups, groups * n - groups], {
       groups,
       total: groups * n,
       q:
@@ -343,6 +364,7 @@ export function puzzle(r) {
   });
   const choice = (title, q, options, art, hint, why) =>
     base("pick", title, q, mix(options), [options[0]], hint, why, { art });
+  const near = (n, slips) => numberChoices(n, slips, rand, mix);
   const tiles = mix(signs);
   const gameName = games[game]?.[0];
   if (game === 0 || (game == null && kind === 3 && i % 2 === 0)) {
@@ -384,7 +406,7 @@ export function puzzle(r) {
         "Each crystal powers one shield. " +
           (z ? z + " have been used. " : "") +
           "How many shields can you cast?",
-        [n, n + x, n - 1, n + x + 1].map(String),
+        near(n, [x * y, x * y + z, x + y - z, n - y, n + y]),
         "🐉",
         "Count equal rows, then remove used crystals.",
         x + " × " + y + " − " + z + " = " + n + ".",
@@ -497,7 +519,7 @@ export function puzzle(r) {
       ...choice(
         "Growing gardens",
         "Each garden adds the same number of flowers. How many flowers belong in garden 4?",
-        [n, n + 1, n + 2, n - 1].map(String),
+        near(n, [n - grow, n + grow, start + n]),
         "",
         "Compare the first two gardens. What changes?",
         "Each garden has " + grow + " more flowers.",
@@ -516,7 +538,7 @@ export function puzzle(r) {
       return choice(
         "Stepping stones",
         "Which number belongs on the next stone?",
-        [n, n + 1, n - 1, n + 3].map(String),
+        near(n, [values.at(-1) + inc, n + inc, n - inc]),
         values.join("   ·   ") + "   ·   ?",
         "Compare neighboring stones.",
         d > 2
@@ -554,7 +576,14 @@ export function puzzle(r) {
     return choice(
       gameName,
       q,
-      [n, n + 1, n - 1, n + 3].map(String),
+      near(
+        n,
+        [
+          [2 * key, key + 2, 2 * key - 2],
+          [key, 2 * key, key + 1],
+          [2 * key, key + 2, 2 * key + 4],
+        ][i],
+      ),
       i
         ? "🗝️ " + code.slice(0, i).join("    🗝️ ") + "    🔒"
         : "🗝️ 🗝️  ⚖️  " + 2 * key + " 🪨",
@@ -571,11 +600,27 @@ export function puzzle(r) {
   if (game == null && kind === 6 && i % 2 === 1) {
     const people = 4 + rand(3) + d,
       small = 2 + rand(2);
-    const offers = [
-      [people - 1, small],
+    // The first boat is the answer. Rounds saved before rules 2 keep their boats.
+    let offers = [
       [people, small + 1],
       [people + 1, small + 4],
+      [people - 1, small],
     ];
+    let why =
+      "The cheapest boat is one seat short. The exact fit costs less than the largest boat.";
+    if (r.rules >= 2) {
+      const spare = rand(3),
+        price = small + 2;
+      const tooSmall = [people - 1 - rand(2), price + (rand(2) ? 2 : -1)];
+      const dearer = [spare ? people + rand(spare) : people + 2, price + 1];
+      offers = [[people + spare, price], dearer, tooSmall];
+      why =
+        "The boat with " +
+        tooSmall[0] +
+        " seats is too small. Of the boats that fit, " +
+        price +
+        " coins is the lowest price.";
+    }
     const labels = offers.map(
       ([n, price]) => n + " seats · " + price + " coins",
     );
@@ -584,10 +629,10 @@ export function puzzle(r) {
       "Take " +
         people +
         " friends across in one boat. Which boat fits everyone for the fewest coins?",
-      [labels[1], labels[2], labels[0]],
+      labels,
       "⛵  " + people + " passengers",
       "Rule out boats that are too small, then compare prices.",
-      "The cheapest boat is one seat short. The exact fit costs less than the largest boat.",
+      why,
     );
   }
   if (game === 7 || kind === 6) {
@@ -627,7 +672,7 @@ export function puzzle(r) {
       ...choice(
         "Two clubs",
         "Some heroes joined both clubs. How many different heroes joined at least one club?",
-        [n, n + shared, n - shared, n + shared + 1].map(String),
+        near(n, [n + shared, left + right, left + shared, right + shared]),
         "",
         "Each dot is a hero. Count the middle only once.",
         left +
@@ -650,7 +695,7 @@ export function puzzle(r) {
       ...choice(
         "Crystal scales",
         "The scales balance. What is the weight of one moon?",
-        [b, b + 1, a + b, b + m + a].map(String),
+        near(b, [a, a + b, m * b]),
         "",
         "Find one star first. Take it off the second total.",
         "A star weighs " +

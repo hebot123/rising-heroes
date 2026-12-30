@@ -138,3 +138,56 @@ test("Grove arcade has independent rewards and no wallet or trail changes", () =
   assert.equal(s.grove3, undefined);
   assert.equal(s.wild.wins.length, 0);
 });
+test("Number choices never reveal the answer by size", () => {
+  const ranks = {};
+  for (let i = 0; i < 12000; i++) {
+    const grove = i % 3 === 0,
+      wild = i % 3 === 1,
+      n = Math.floor(i / 3);
+    const p = puzzle({
+      seed: "s" + i,
+      grove,
+      game: grove ? n % 7 : wild ? n % 8 : null,
+      land: n % 7,
+      level: (i % 5) + 1,
+      step: Math.floor(i / 21) % 3,
+      difficulty: (i % 5) + 1,
+      rules: 2,
+    });
+    if (p.type !== "pick" || !p.choices.every((v) => /^\d+$/.test(v))) continue;
+    assert.equal(new Set(p.choices).size, 4);
+    assert.ok(solves(p, p.answer));
+    assert.ok(p.choices.every((v) => Number(v) > 0));
+    const rank = p.choices.filter((v) => +v < +p.answer[0]).length;
+    (ranks[p.title] ??= [0, 0, 0, 0])[rank]++;
+  }
+  assert.equal(Object.keys(ranks).length, 8);
+  for (const [title, counts] of Object.entries(ranks)) {
+    const total = counts.reduce((a, b) => a + b);
+    assert.ok(Math.max(...counts) / total < 0.45, title + " " + counts);
+  }
+});
+test("The last ferry needs both seats and price, and saved rounds still work", () => {
+  let exact = 0,
+    cheapest = 0;
+  const boat = (v) => v.match(/\d+/g).map(Number);
+  for (let i = 0; i < 3000; i++) {
+    const r = { seed: "f" + i, game: null, land: 6, step: 1, level: 2 };
+    r.difficulty = (i % 5) + 1;
+    const p = puzzle({ ...r, rules: 2 });
+    const people = Number(p.art.match(/\d+/)[0]);
+    const best = p.choices
+      .map(boat)
+      .filter(([seats]) => seats >= people)
+      .sort((a, b) => a[1] - b[1]);
+    assert.equal(new Set(p.choices).size, 3);
+    assert.deepEqual(boat(p.answer[0]), best[0]);
+    assert.ok(best.length === 2 && best[0][1] < best[1][1]);
+    exact += best[0][0] === people;
+    cheapest += p.choices.every((v) => boat(v)[1] >= best[0][1]);
+    const old = puzzle(r);
+    assert.equal(boat(old.answer[0])[0], people);
+    assert.ok(solves(old, old.answer));
+  }
+  assert.ok(exact / 3000 < 0.6 && cheapest / 3000 < 0.6);
+});

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { battle, canFight, progress, deck } from "../heroes.js";
 import { guild } from "../guild.js";
 import { DAY, stars } from "../ledger.js";
+import { passages } from "../grade3.js";
 
 const hero = () => ({
   badges: [],
@@ -138,5 +139,48 @@ test("Checking pauses a Guardian challenge until Submit and scores first tries",
     assert.equal(s.result.won, true);
     assert.throws(submit);
     assert.equal(s.wallet, 123);
+  }
+});
+test("Word and reading rounds change and use every question", () => {
+  for (const [kind, size] of [
+    [3, 8],
+    [5, passages.length],
+  ]) {
+    const boss = new Set();
+    for (let stage = 1; stage <= 4; stage++) {
+      const seen = new Set(),
+        rounds = new Set();
+      for (let i = 0; i < 200; i++) {
+        const cards = deck(kind, 0, 0, 5, stage).map((c) => c.q + c.a);
+        assert.equal(new Set(cards).size, 5);
+        cards.forEach((c) => seen.add(c));
+        rounds.add(cards.join());
+      }
+      assert.equal(seen.size, size);
+      assert.ok(rounds.size > 50);
+    }
+    for (let i = 0; i < 200; i++) {
+      const cards = deck(kind, 0, 0, 20).map((c) => c.q + c.a);
+      assert.equal(new Set(cards).size, 20);
+      cards.forEach((c) => boss.add(c));
+    }
+    assert.equal(boss.size, 4 * size);
+  }
+});
+test("Fraction choices have no fixed position by size", () => {
+  const value = (v) => v.split("/").reduce((a, b) => a / b);
+  for (const stage of [1, 2]) {
+    const ranks = [0, 0, 0];
+    for (let i = 0; i < 400; i++)
+      for (const c of deck(4, 0, 0, 5, stage)) {
+        assert.equal(new Set(c.options).size, 3);
+        assert.ok(c.options.includes(c.a));
+        assert.equal(
+          c.options.filter((v) => value(v) === value(c.a)).length,
+          1,
+        );
+        ranks[c.options.filter((v) => value(v) < value(c.a)).length]++;
+      }
+    assert.ok(Math.max(...ranks) / 2000 < 0.6, ranks.join());
   }
 });

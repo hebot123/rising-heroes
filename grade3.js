@@ -76,6 +76,24 @@ function card(q, a, why, wrong) {
     options: wrong ? shuffle([a, ...wrong.map(String)]) : undefined,
   };
 }
+// Two wrong fractions from common mistakes. How many are smaller than the
+// answer varies, so its size gives no clue.
+function fractionSlips(n, d, slips = []) {
+  const value = (v) => v.split("/").reduce((x, y) => x / y);
+  const pool = shuffle([
+    ...new Set([
+      n - 1 + "/" + d,
+      n + 1 + "/" + d,
+      n + 2 + "/" + d,
+      ...(n > 1 ? [n - 2 + "/" + d] : []),
+      ...slips,
+    ]),
+  ]).filter((v) => value(v) !== n / d);
+  const low = pool.filter((v) => value(v) < n / d),
+    high = pool.filter((v) => value(v) > n / d);
+  const below = Math.min(Math.floor(Math.random() * 3), low.length);
+  return [...low.slice(0, below), ...high.slice(0, 2 - below)];
+}
 const words = [
   ["carrying", "carying", "carrieing", "Keep the y before adding -ing."],
   [
@@ -410,8 +428,8 @@ function reading(stage) {
   });
 }
 function pool(kind, stage, tier) {
-  if (kind === 3) return language(stage);
-  if (kind === 5) return reading(stage);
+  if (kind === 3) return shuffle(language(stage));
+  if (kind === 5) return shuffle(reading(stage));
   const cards = [];
   const add = (...args) => cards.push(card(...args));
   if (kind === 1) {
@@ -466,7 +484,7 @@ function pool(kind, stage, tier) {
               ". What fraction is colored?",
             n + "/" + d,
             "Count " + n + " colored parts out of " + d + " equal parts.",
-            [n - 1 + "/" + d, n + "/" + (d + 1)],
+            fractionSlips(n, d, [n + "/" + (d + 1), d - n + "/" + d]),
           );
         if (stage === 2)
           add(
@@ -477,7 +495,7 @@ function pool(kind, stage, tier) {
               " jumps from 0?",
             n + "/" + d,
             "Each jump is 1/" + d + ". Count " + n + " jumps.",
-            [n - 1 + "/" + d, n + 1 + "/" + d],
+            fractionSlips(n, d),
           );
         if (stage === 3 && d <= 4)
           add(
