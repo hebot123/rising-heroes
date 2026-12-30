@@ -557,8 +557,8 @@ export function puzzle(r) {
     "memory",
     "Lotus lights",
     reverse
-      ? "Study the lights. Hide them, then tap them in reverse order."
-      : "Study the lights. Hide them, then tap them in order.",
+      ? "Remember the symbols. Hide them, then tap them in reverse order, from last to first."
+      : "Remember the symbols. Hide them, then tap them in the same order.",
     tiles.slice(0, 4),
     answer,
     "Remember them in pairs.",

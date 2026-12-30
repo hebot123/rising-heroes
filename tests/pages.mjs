@@ -103,6 +103,39 @@ try {
   await completed.reload();
   await click(completed, /Guardian Grove/i);
   await checkTrails(completed, [7]);
+  await completed.setViewportSize({ width: 375, height: 820 });
+  await click(completed, /Whispering Woods/);
+  await completed.locator(".trail-stops button").first().click();
+  for (let i = 0; i < 5; i++) {
+    const card = await completed.evaluate(
+      (i) =>
+        JSON.parse(sessionStorage.getItem("rising-heroes.practice.v1")).town
+          .fight.cards[i],
+      i,
+    );
+    const options = completed.locator(".grove-answer .choices button");
+    if (i === 0) {
+      await options.nth(card.options.findIndex((x) => x !== card.a)).click();
+      await click(completed, "Check answer");
+      await see(completed, "Try again!");
+      assert.equal(await completed.locator(".wild-correct").count(), 0);
+    }
+    await options.nth(card.options.indexOf(card.a)).click();
+    await click(completed, "Check answer");
+    await see(completed, "Correct!");
+    await see(completed, card.why);
+    assert.ok(
+      await completed.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    assert.equal(
+      await completed.locator(".grove-answer button:enabled").count(),
+      0,
+    );
+    await click(completed, i === 4 ? "Submit" : "Next");
+  }
+  await see(completed, "4 / 5 correct on the first try");
   await completed.close();
   await click(p, /Dragon Ridge/);
   assert.ok(await p.getByRole("button", { name: /Multiplicus/ }).isDisabled());
@@ -125,9 +158,11 @@ try {
             .reduce((x, y) => x * y);
       assert.ok(answer <= 100);
       await p.getByLabel("Answer", { exact: true }).fill(String(answer));
-      await click(p, "Next");
+      await click(p, "Check answer");
+      await see(p, "Correct!");
+      await see(p, "Question " + (i + 1) + " of ");
+      await click(p, i === (boss ? 19 : 4) ? "Submit" : "Next");
     }
-    await click(p, "Reveal my result");
     await see(p, "Victory!");
     if (boss) {
       await see(p, "Dragon Slayer");
@@ -141,7 +176,31 @@ try {
   }
   await p.getByLabel("Show stopwatch").check();
   await click(p, "× 7");
-  await p.getByLabel("Answer", { exact: true }).fill("0");
+  const firstQ = await p.locator(".battle h3").getAttribute("data-question");
+  for (let tries = 0; tries < 2; tries++) {
+    await p.getByLabel("Answer", { exact: true }).fill("0");
+    await click(p, "Check answer");
+    await see(p, "Try again!");
+    await p.waitForFunction(
+      (n) =>
+        JSON.parse(sessionStorage.getItem("rising-heroes.practice.v1")).town
+          .fight.feedback.tries === n,
+      tries + 1,
+    );
+  }
+  await p.getByLabel("Answer", { exact: true }).fill(
+    String(
+      firstQ
+        .split(" × ")
+        .map(Number)
+        .reduce((x, y) => x * y),
+    ),
+  );
+  await click(p, "Check answer");
+  await see(p, "Correct!");
+  await see(p, "7 groups of " + firstQ.split(" × ")[1]);
+  if (process.env.MAP_SCREEN)
+    await p.screenshot({ path: "work/grove-correct.png", fullPage: true });
   await click(p, "Next");
   await click(p, "Restart challenge");
   await click(p, "Cancel");
@@ -162,9 +221,10 @@ try {
       .getAttribute("data-question");
     const [x, y] = question.split(" × ").map(Number);
     await p.getByLabel("Answer", { exact: true }).fill(String(x * y));
-    await click(p, "Next");
+    await click(p, "Check answer");
+    await see(p, "Correct!");
+    await click(p, i === 11 ? "Submit" : "Next");
   }
-  await click(p, "Reveal my result");
   await see(p, "Table 7");
   await see(p, "12 / 12 correct");
   await click(p, "Try again");

@@ -195,6 +195,7 @@ export function act(s, a, now, parent = false) {
         : null;
       break;
     case "startFight":
+    case "checkFight":
     case "finishFight":
       battle(s, a, now);
       break;

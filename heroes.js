@@ -177,8 +177,50 @@ export function battle(s, a, now) {
   }
   const f = s.fight;
   check(f && a.target === f.id, "Start a fresh battle.");
-  check(Array.isArray(a.answers) && a.answers.length === f.cards.length);
-  const misses = f.cards.filter((q, i) => q.a !== String(a.answers[i]).trim());
+  if (a.type === "checkFight") {
+    const { index, value } = a;
+    const last = f.feedback;
+    const card = f.cards[index];
+    check(Number.isInteger(index) && card && typeof value === "string");
+    check(
+      card.options ? card.options.includes(value) : /^\d{1,5}$/.test(value),
+    );
+    // Older rounds kept their already submitted answers in session storage.
+    const previous = f.first ?? a.previous ?? [];
+    if (last)
+      check(
+        index === last.index + Number(last.correct),
+        "Resume the current question.",
+      );
+    else
+      check(
+        Array.isArray(previous) &&
+          previous.length === index &&
+          previous.every((v) => typeof v === "string" && v.length <= 300),
+      );
+    f.first = [...previous];
+    if (index === previous.length) f.first.push(value);
+    const correct = value === card.a;
+    const tries = (last?.index === index ? last.tries : 0) + 1;
+    f.feedback = {
+      index,
+      value,
+      correct,
+      tries,
+      why: correct || tries >= 2 ? card.why : "",
+      help: !correct && tries >= 2 ? card.a : "",
+    };
+    return;
+  }
+  // Keep finish-only submissions working for clients with the previous app open.
+  if (f.first)
+    check(
+      f.feedback?.correct && f.feedback.index === f.cards.length - 1,
+      "Check every answer before submitting.",
+    );
+  const answers = f.first ?? a.answers;
+  check(Array.isArray(answers) && answers.length === f.cards.length);
+  const misses = f.cards.filter((q, i) => q.a !== String(answers[i]).trim());
   const score = f.cards.length - misses.length,
     won = score >= passMark(f);
   const b = bosses[f.kind],
@@ -219,6 +261,7 @@ export function battle(s, a, now) {
   }
   s.review = misses;
   s.result = {
+    firstTry: !!f.first,
     kind: f.kind,
     stage: f.stage || 0,
     tier: f.tier,

@@ -106,3 +106,37 @@ test("Grade 3 questions and legacy progress", () => {
     }
   }
 });
+test("Checking pauses a Guardian challenge until Submit and scores first tries", () => {
+  for (const data of [
+    { kind: 3, stage: 1 },
+    { kind: 1, table: 7 },
+    { kind: 1, team: "team" },
+  ]) {
+    const s = hero();
+    battle(s, { type: "startFight", ...data, id: "round" }, 0);
+    const { cards } = s.fight;
+    const check = (index, value) =>
+      battle(s, { type: "checkFight", target: "round", index, value }, 1);
+    const submit = () => battle(s, { type: "finishFight", target: "round" }, 2);
+    const wrong = cards[0].options?.find((v) => v !== cards[0].a) ?? "999";
+    check(0, wrong);
+    assert.equal(s.fight.feedback.why, "");
+    assert.throws(() => check(1, cards[1].a));
+    assert.throws(submit);
+    check(0, wrong);
+    assert.equal(s.fight.feedback.help, cards[0].a);
+    for (const [i, c] of cards.entries()) {
+      check(i, c.a);
+      assert.equal(s.fight.feedback.why, c.why);
+      assert.throws(() => check(i, c.a));
+    }
+    assert.equal(stars(s), 0);
+    assert.equal(s.result, undefined);
+    submit();
+    assert.equal(s.result.score, cards.length - 1);
+    assert.equal(s.review.length, 1);
+    assert.equal(s.result.won, true);
+    assert.throws(submit);
+    assert.equal(s.wallet, 123);
+  }
+});

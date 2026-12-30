@@ -252,16 +252,145 @@ function FractionPicture({ question }) {
     </svg>
   );
 }
+function explain(card, why) {
+  // Use the same grouping as the picture, including in older saved rounds.
+  const match = card.q.match(/^(\d+) × (\d+)$/);
+  if (!match) return why;
+  const [, rows, each] = match;
+  return rows + " groups of " + each + " make " + rows * each + ".";
+}
+function GroveAnswer({ f, index, previous, send, busy, advance }) {
+  const card = f.cards[index];
+  const feedback = f.feedback?.index === index ? f.feedback : null;
+  const solved = feedback?.correct;
+  const [draft, change] = useState(null);
+  const value = solved ? feedback.value : (draft ?? "");
+  const last = index === f.cards.length - 1;
+  const check = (e) => {
+    e.preventDefault();
+    if (!value || busy || solved) return;
+    send({
+      type: "checkFight",
+      target: f.id,
+      index,
+      value: card.options ? value : String(Number(value)),
+      previous: f.first ? undefined : previous,
+    });
+  };
+  const number = React.useRef(null);
+  useEffect(() => {
+    if (!feedback || solved) return;
+    change(null);
+    number.current?.focus({ preventScroll: true });
+  }, [feedback?.tries, solved]);
+  return (
+    <>
+      <form onSubmit={check} className="grove-answer">
+        {card.options ? (
+          <div className="choices">
+            {card.options.map((x) => (
+              <button
+                type="button"
+                key={x}
+                disabled={busy || solved}
+                aria-pressed={value === x}
+                onClick={() => change(x)}
+              >
+                {x}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            <input
+              ref={number}
+              aria-label="Answer"
+              placeholder="?"
+              value={value}
+              inputMode="numeric"
+              readOnly={solved || busy}
+              onChange={(e) =>
+                change(e.target.value.replace(/\D/g, "").slice(0, 5))
+              }
+            />
+            {!solved && (
+              <div className="keys">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, "⌫", 0].map((x) => (
+                  <button
+                    type="button"
+                    key={x}
+                    disabled={busy}
+                    onClick={() =>
+                      change(
+                        x === "⌫"
+                          ? value.slice(0, -1)
+                          : (value + x).slice(0, 5),
+                      )
+                    }
+                  >
+                    {x}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={!value || busy}
+                  onClick={() => change("")}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {!!feedback && !solved && (
+          <div className="grove-retry" role="status">
+            <strong>Try again!</strong>{" "}
+            {feedback.help ? (
+              <span>
+                {explain(card, feedback.why)} Try <b>{feedback.help}</b>.
+              </span>
+            ) : (
+              "Take another look at the question."
+            )}
+          </div>
+        )}
+        {!solved && (
+          <button className="primary" disabled={!value || busy}>
+            Check answer
+          </button>
+        )}
+      </form>
+      {solved && (
+        <div className="wild-correct">
+          <div role="status">
+            <strong>
+              <Check size={21} />
+              Correct!
+            </strong>
+            {explain(card, feedback.why)}
+          </div>
+          <button
+            className="primary"
+            autoFocus
+            disabled={busy}
+            onClick={advance}
+          >
+            {last ? "Submit" : "Next"} <ChevronRight size={19} />
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
 function Fight(props) {
-  const { s, send, nav, busy } = props;
+  const { s, send, busy } = props;
   const f = s.fight,
     b = bosses[f.kind],
     store = "rh.round." + f.id;
   const [answers, setAnswers] = useState(() =>
     JSON.parse(sessionStorage.getItem(store) || "[]"),
   );
-  const [value, setValue] = useState(""),
-    [time, setTime] = useState(0);
+  const [time, setTime] = useState(0);
   useEffect(() => {
     if (f.timed) {
       const t = setInterval(
@@ -271,16 +400,28 @@ function Fight(props) {
       return () => clearInterval(t);
     }
   }, []);
-  const q = f.cards[answers.length];
-  function answer(v) {
-    const next = [...answers, v];
-    sessionStorage.setItem(store, JSON.stringify(next));
-    setAnswers(next);
-    setValue("");
+  const index = Math.max(answers.length, f.feedback?.index ?? 0);
+  const q = f.cards[index];
+  const solved = f.feedback?.index === index && f.feedback.correct;
+  function advance() {
+    if (index >= f.cards.length - 1) {
+      send(
+        {
+          type: "finishFight",
+          target: f.id,
+          answers: f.first ? undefined : answers,
+        },
+        "Results",
+      );
+      return;
+    }
+    sessionStorage.setItem(store, JSON.stringify(f.first));
+    setAnswers(f.first);
+    window.scrollTo(0, 0);
   }
   return (
     <section className="battle">
-      <div className="beast" key={answers.length}>
+      <div className="beast" key={index}>
         {f.stage ? "🏕️" : b[0]}
       </div>
       <h2>{f.stage ? trails[f.kind][f.stage + 1] : b[1]}</h2>
@@ -295,74 +436,31 @@ function Fight(props) {
         {f.timed && " · " + time + "s"}
       </p>
       <div className="track">
-        <div style={{ width: (100 * answers.length) / f.cards.length + "%" }} />
+        <div
+          style={{
+            width: (100 * (index + Number(!!solved))) / f.cards.length + "%",
+          }}
+        />
       </div>
       {q ? (
         <>
           <small>
-            Question {answers.length + 1} of {f.cards.length}
+            Question {index + 1} of {f.cards.length} · First tries count
           </small>
           {q.q.includes("\n\n") && (
             <p className="passage">{q.q.split("\n\n")[0]}</p>
           )}
-          <MathScene key={answers.length} question={q.q} />
+          <MathScene key={index} question={q.q} />
           <FractionPicture question={q.q} />
-          {q.options ? (
-            <div className="choices">
-              {q.options.map((x) => (
-                <button key={x} onClick={() => answer(x)}>
-                  {x}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (value) answer(String(Number(value)));
-              }}
-            >
-              <input
-                aria-label="Answer"
-                placeholder="?"
-                value={value}
-                inputMode="numeric"
-                onChange={(e) =>
-                  setValue(e.target.value.replace(/\D/g, "").slice(0, 5))
-                }
-              />
-              <div className="keys">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, "⌫", 0].map((x) => (
-                  <button
-                    key={x}
-                    type="button"
-                    onClick={() =>
-                      setValue(
-                        x === "⌫"
-                          ? value.slice(0, -1)
-                          : (value + x).slice(0, 5),
-                      )
-                    }
-                  >
-                    {x}
-                  </button>
-                ))}
-                <button disabled={!value} className="primary">
-                  Next
-                </button>
-              </div>
-            </form>
-          )}
+          <GroveAnswer
+            key={"answer-" + index}
+            {...{ f, index, send, busy, advance }}
+            previous={answers}
+          />
         </>
       ) : (
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() =>
-            send({ type: "finishFight", target: f.id, answers }, "Results")
-          }
-        >
-          Reveal my result
+        <button className="primary" disabled={busy} onClick={advance}>
+          Submit
         </button>
       )}
       <div className="choices battle-actions">
@@ -615,7 +713,7 @@ function Results(props) {
           : "Keep exploring!"}
       </h2>
       <p>
-        {r.score} / {r.count} correct{" "}
+        {r.score} / {r.count} correct{r.firstTry ? " on the first try" : ""}{" "}
         {r.seconds != null ? " · " + r.seconds + " seconds" : ""}
       </p>
       <small>{r.stage ? "Trail progress" : "Boss health"}</small>
@@ -663,7 +761,7 @@ function Results(props) {
             <details key={i}>
               <summary>{q.q} · Reveal answer</summary>
               <p>
-                {q.a} · {q.why}
+                {q.a} · {explain(q, q.why)}
               </p>
             </details>
           ))}

@@ -62,9 +62,21 @@ await a("startFight", { kind: 1 }, 400);
 const part = (await a("startFight", { kind: 1, stage: 1 })).s.fight;
 assert.equal(part.cards.length, 5);
 assert.ok(!part.cards[0].a);
-const pass = (
-  await a("finishFight", { target: part.id, answers: part.cards.map(solve) })
-).s;
+const attempt = (index, value) =>
+  a("checkFight", { index, value: String(value), target: part.id });
+const miss = (await attempt(0, 999)).s.fight;
+assert.equal(miss.feedback.correct, false);
+assert.equal(miss.feedback.why, "");
+await a("finishFight", { target: part.id }, 400);
+for (const [i, card] of part.cards.entries()) {
+  const { s } = await attempt(i, solve(card));
+  assert.equal(s.fight.feedback.correct, true);
+  assert.ok(s.fight.feedback.why);
+  assert.ok(s.fight.cards.every((c) => !c.a && !c.why));
+  assert.ok(!s.grove3);
+}
+const pass = (await a("finishFight", { target: part.id })).s;
+assert.equal(pass.result.score, 4);
 assert.equal(pass.grove3["0-1"], 1);
 assert.equal(pass.wallet, 1234);
 assert.equal((await b("state")).s.grove3, undefined);

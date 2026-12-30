@@ -52,7 +52,13 @@ async function solveRounds() {
     if (r.step === 0)
       await shot(r.game == null ? "land" + r.land : "game" + r.game);
     await fit();
-    if (item.type === "memory") await click("Hide and play");
+    if (item.type === "memory") {
+      assert.match(
+        await p.locator(".wild-question").innerText(),
+        /^Remember the symbols\./,
+      );
+      await click("Hide and play");
+    }
     if (item.type === "pick" && r.game === 1 && r.step === 0) {
       await choices
         .nth(item.choices.findIndex((v) => v !== item.answer[0]))
