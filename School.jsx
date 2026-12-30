@@ -18,6 +18,7 @@ import {
 import { dateKey } from "./ledger.js";
 import { EggFind, RegionCard } from "./Camp.jsx";
 import "./school.css";
+import { chooseVoice, englishVoices, readAloud } from "./reader.js";
 
 const games = {
   test: ["🎧", "Spelling Test", "Listen to each word and type what you hear."],
@@ -259,7 +260,83 @@ export function SchoolLink({ s, nav }) {
   );
 }
 
+const readerKey = "rising-heroes.reader.v1";
+const voice = window.SpeechSynthesisUtterance && window.speechSynthesis;
+function ReaderSettings({ preference, select }) {
+  const [voices, setVoices] = useState([]);
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    const refresh = () => setVoices(englishVoices(voice.getVoices()));
+    refresh();
+    voice.addEventListener("voiceschanged", refresh);
+    return () => {
+      voice.removeEventListener("voiceschanged", refresh);
+      voice.cancel();
+    };
+  }, []);
+  const auto = chooseVoice(voices);
+  const selected = chooseVoice(voices, preference);
+  return (
+    <details className="reader-settings">
+      <summary>
+        <Volume2 size={18} /> Reading voice
+      </summary>
+      <label>
+        English voice on this device
+        <select
+          value={selected?.voiceURI === preference ? preference : ""}
+          onChange={(e) => {
+            const name = e.target.value;
+            voice.cancel();
+            select(name);
+            fail(false);
+            try {
+              localStorage.setItem(readerKey, name);
+            } catch {}
+          }}
+        >
+          <option value="">Automatic · {auto?.name || "Device default"}</option>
+          {voices.map((v) => (
+            <option key={v.voiceURI} value={v.voiceURI}>
+              {v.name} · {v.lang}
+              {v.localService ? "" : " · Online"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <small>
+        Automatic prefers a female English voice when available.{" "}
+        {selected && !selected.localService
+          ? "This voice may send words to your device’s speech provider."
+          : ""}
+      </small>
+      <button
+        type="button"
+        onClick={() => {
+          fail(false);
+          readAloud(
+            voice,
+            "Welcome to Word Quest. Your practice word is adventure.",
+            preference,
+            () => fail(true),
+          );
+        }}
+      >
+        <Volume2 size={17} /> Preview voice
+      </button>
+      {failed && <p role="alert">Try a different English voice.</p>}
+    </details>
+  );
+}
+
 export function WordQuest({ s, now, send, busy, nav }) {
+  const [preference, select] = useState(() => {
+    try {
+      return localStorage.getItem(readerKey) || "";
+    } catch {
+      return "";
+    }
+  });
   const list = s.school;
   const back = (
     <button onClick={() => nav("Today")}>
@@ -278,7 +355,10 @@ export function WordQuest({ s, now, send, busy, nav }) {
     send({ type: "wordStart", list: list.id, mode, review }, "Word Quest");
   return (
     <div className="word-quest">
-      {back}
+      <div className="word-tools">
+        {back}
+        {voice && <ReaderSettings {...{ preference, select }} />}
+      </div>
       <div className="word-banner">
         <small>{list.title}</small>
         <h1>Word Quest</h1>
@@ -313,7 +393,11 @@ export function WordQuest({ s, now, send, busy, nav }) {
         )}
       </div>
       {r ? (
-        <Question key={r.id + "-" + r.step} {...{ list, r, send, busy }} />
+        <Question
+          preference={preference}
+          key={r.id + "-" + r.step}
+          {...{ list, r, send, busy }}
+        />
       ) : (
         <>
           {result && (
@@ -382,7 +466,7 @@ export function WordQuest({ s, now, send, busy, nav }) {
     </div>
   );
 }
-function Question({ list, r, send, busy }) {
+function Question({ list, r, send, busy, preference }) {
   const { step, mode } = r;
   const card = r.cards[step],
     { tiles, choices, solved, misses } = card;
@@ -396,23 +480,10 @@ function Question({ list, r, send, busy }) {
   const test = mode === "test";
   const [heard, hear] = useState(false);
   const input = React.useRef(null);
-  const voice = window.SpeechSynthesisUtterance && window.speechSynthesis;
   useEffect(() => () => voice?.cancel(), [voice]);
   function speak() {
     mute(false);
-    voice.cancel();
-    if (voice.paused) voice.resume();
-    const speech = new SpeechSynthesisUtterance(word);
-    speech.lang = "en-US";
-    const local = voice
-      .getVoices()
-      .find((v) => v.localService && v.lang === "en-US");
-    if (local) speech.voice = local;
-    speech.rate = 0.8;
-    speech.onerror = (e) => {
-      if (!["canceled", "interrupted"].includes(e.error)) mute(true);
-    };
-    voice.speak(speech);
+    readAloud(voice, word, preference, () => mute(true));
     hear(true);
     if (test) input.current?.focus();
   }

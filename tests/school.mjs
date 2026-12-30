@@ -63,6 +63,12 @@ try {
   await click(/Word Quest/);
   await fit();
   await shot("quests");
+  const settings = p.locator(".reader-settings summary");
+  await settings.tap();
+  await p.locator(".reader-settings select").waitFor();
+  await click("Preview voice");
+  await fit();
+  await settings.tap();
   await click(/Rune scramble/);
   await p.locator(".rune-tiles").waitFor();
   await shot("tiles");
