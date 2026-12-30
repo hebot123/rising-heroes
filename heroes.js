@@ -1,4 +1,15 @@
 import { pausedFight } from "./camp.js";
+import {
+  abandon,
+  advance,
+  dayOf,
+  isMastered,
+  proofCount,
+  proofDeck,
+  proofPass,
+  skill,
+  tracked,
+} from "./mastery.js";
 export const traits = [
   "Knowledge",
   "Responsibility",
@@ -121,9 +132,15 @@ export { deck };
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 export const cleared = (s, kind, tier = s.tier || 0) =>
   s.badges.includes(bosses[kind][3] + " · " + tiers[tier]);
-export const progress = (s, kind, tier = s.tier || 0) =>
-  cleared(s, kind, tier) ? 5 : s.grove3?.[tier + "-" + kind] || 0;
-export const passMark = (f) => (f.stage ? 4 : f.team ? 10 : f.table ? 11 : 20);
+// A mastered stop counts as done in every mode that asks the same questions.
+export function progress(s, kind, tier = s.tier || 0) {
+  if (cleared(s, kind, tier)) return 5;
+  let n = s.grove3?.[tier + "-" + kind] || 0;
+  while (n < 4 && isMastered(s, kind, n + 1, tier)) n++;
+  return n;
+}
+export const passMark = (f) =>
+  f.proof ? proofPass : f.stage ? 4 : f.team ? 10 : f.table ? 11 : 20;
 export function canFight(s, kind, tier) {
   return (
     kind !== 7 ||
@@ -160,9 +177,33 @@ export function battle(s, a, now) {
         (stage || 5) <= progress(s, kind, tier) + 1,
         "Finish the earlier trail stops first.",
       );
-    const count = stage ? 5 : a.team ? 10 : table ? 12 : 20;
-    const cards = deck(kind, tier, table, count, stage);
+    const day = dayOf(s, now),
+      proof = a.proof === true;
+    if (proof)
+      check(
+        tracked(kind, stage) && skill(s, kind, stage, day, tier).canProve,
+        "This Prove it round isn’t open right now.",
+      );
+    const count = proof
+      ? proofCount
+      : stage
+        ? 5
+        : a.team
+          ? 10
+          : table
+            ? 12
+            : 20;
+    const cards = proof
+      ? proofDeck(kind, stage, tier)
+      : deck(kind, tier, table, count, stage);
     check(cards.length === count);
+    abandon(s, day);
+    check(
+      !proof || skill(s, kind, stage, day, tier).canProve,
+      "You can try Prove it again next week.",
+    );
+    const due =
+      !proof && tracked(kind, stage) && skill(s, kind, stage, day, tier).due;
     s.fight = {
       id: a.id,
       kind,
@@ -173,6 +214,8 @@ export function battle(s, a, now) {
       cards,
       started: now,
       timed: !!a.timed,
+      ...(proof && { proof }),
+      ...(due && { check: true }),
     };
     return;
   }
@@ -236,6 +279,10 @@ export function battle(s, a, now) {
       : f.table
         ? "Table " + f.table
         : b[3] + " · " + tiers[f.tier];
+  const day = dayOf(s, now),
+    seconds = f.timed ? Math.round((now - f.started) / 1000) : null;
+  const before =
+    tracked(f.kind, f.stage) && skill(s, f.kind, f.stage, day, f.tier);
   let earned = 0;
   if (f.stage && won && f.stage > progress(s, f.kind, f.tier)) {
     s.grove3 ??= {};
@@ -267,6 +314,15 @@ export function battle(s, a, now) {
     if (!f.table && !f.saves && score === 20)
       award(s, "Diamond Dragon", 0, traits[0]);
   }
+  let mastery = null;
+  if (before) {
+    mastery = advance(s, f, before, score, won, seconds, day);
+    if (mastery.earned) {
+      earned += mastery.earned;
+      s.bonusStars = (s.bonusStars || 0) + mastery.earned;
+      xp(s, f.kind === 6 ? traits[5] : traits[0], mastery.earned);
+    }
+  }
   s.review = misses;
   s.result = {
     firstTry: !!f.first,
@@ -281,7 +337,10 @@ export function battle(s, a, now) {
     won,
     key,
     earned,
-    seconds: f.timed ? Math.round((now - f.started) / 1000) : null,
+    seconds,
+    ...(f.proof && { proof: true }),
+    ...(f.check && { check: true }),
+    ...(mastery && { mastery }),
   };
   delete s.fight;
 }

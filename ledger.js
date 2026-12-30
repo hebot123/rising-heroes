@@ -1,5 +1,5 @@
 import { schoolAction } from "./school.js";
-import { campAction, discover, earnRegion } from "./camp.js";
+import { campAction, discover, earnPick, earnRegion } from "./camp.js";
 import { expedition } from "./wild.js";
 import { DateTime } from "luxon";
 import { battle, traits, xp, kit, tiers } from "./heroes.js";
@@ -242,6 +242,8 @@ export function act(s, a, now, parent = false) {
       if (type === "finishFight" && s.result.won) {
         earnRegion(s, dateKey(s, now), 1, s.result);
         discover(s, dateKey(s, now), "puzzle");
+        if (s.result.mastery?.up && s.result.mastery.step === 3)
+          earnPick(s, dateKey(s, now), 1, s.result);
       }
       break;
     case "equip": {

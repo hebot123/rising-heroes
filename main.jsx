@@ -337,6 +337,8 @@ function App() {
         {update.button}
       </main>
     );
+  // A sync service that hasn't been updated yet can't record mastery.
+  const mastery = !payload.cloud || !!payload.guild?.mastery;
   const { s, demo, parent, key, localOnly } = payload,
     now = Date.now() + offset.current;
   function nav(p) {
@@ -531,7 +533,10 @@ function App() {
         {page === "Word Quest" ? (
           <WordQuest {...{ s, nav, send, busy, now }} />
         ) : campPages.includes(page) ? (
-          <CampPage key={page} {...{ page, s, nav, send, busy, now, open }} />
+          <CampPage
+            key={page}
+            {...{ page, s, nav, send, busy, now, open, mastery }}
+          />
         ) : [
             "Hero",
             "Arena",
@@ -544,7 +549,7 @@ function App() {
             "GroveGames",
           ].includes(page) ? (
           <Starlands
-            {...{ page, s, nav, send, open, busy, now }}
+            {...{ page, s, nav, send, open, busy, now, mastery }}
             g={payload.guild}
             newMission={(attr) => {
               if (parent) {
@@ -928,7 +933,11 @@ function App() {
                   key={s.school?.id || "empty"}
                   {...{ s, send, busy }}
                 />
-                <Guild s={s} g={payload.guild} manage send={send} />
+                <Guild
+                  {...{ s, send, now, mastery }}
+                  g={payload.guild}
+                  manage
+                />
                 <div className="columns">
                   <section>
                     <div className="line">

@@ -4,7 +4,7 @@
 
 ## Exploring the Starlands
 
-Each family has one hero and a separate wallet. My hero lets a child write a bio, choose a companion and display earned badges. Guild Masters sets the difficulty. Solo boss battles need 18 of 20 correct, or 11 of 12 for a single times table. The last boss unlocks after the other seven at the same difficulty. Bosses award stars, badges and gear only.
+Each family has one hero and a separate wallet. My hero lets a child write a bio, choose a companion and display earned badges. Guild Masters sets the difficulty. Solo boss battles need 20 of 20 correct, or 11 of 12 for a single times table. The last boss unlocks after the other seven at the same difficulty. Bosses award stars, badges and gear only.
 
 ### School homework
 
@@ -38,18 +38,32 @@ Answer four of five correctly at each of four stops to reach a guardian. Each ne
 
 The trails practice selected U.S. Common Core skills. Passing scores are game rules. This map does not measure overall grade-level proficiency.
 
-| Trail | Practice | Reference |
-| --- | --- | --- |
-| Wolfwood Trail | Rounding, sums and differences within 1,000, two-step stories | [3.NBT](https://www.thecorestandards.org/Math/Content/3/NBT/) and 3.OA.8 |
-| Dragon Ridge and Crystal River | Multiplication and division within 100, missing factors | [3.OA](https://www.thecorestandards.org/Math/Content/3/OA/) |
-| Stone Mountain | Equal parts, number lines, equivalent fractions and comparisons | [3.NF](https://www.thecorestandards.org/Math/Content/3/NF/) |
-| Whispering Woods | Plurals, verbs, word parts and spelling | [L.3](https://www.thecorestandards.org/ELA-Literacy/L/3/) |
-| Ancient Library | Details, sequence, vocabulary and main ideas | [RL.3](https://www.thecorestandards.org/ELA-Literacy/RL/3/) and [RI.3](https://www.thecorestandards.org/ELA-Literacy/RI/3/) |
-| Golden Valley | Making change as enrichment, elapsed time, area and perimeter | [3.MD](https://www.thecorestandards.org/Math/Content/3/MD/) |
+| Trail                          | Practice                                                        | Reference                                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Wolfwood Trail                 | Rounding, sums and differences within 1,000, two-step stories   | [3.NBT](https://www.thecorestandards.org/Math/Content/3/NBT/) and 3.OA.8                                                    |
+| Dragon Ridge and Crystal River | Multiplication and division within 100, missing factors         | [3.OA](https://www.thecorestandards.org/Math/Content/3/OA/)                                                                 |
+| Stone Mountain                 | Equal parts, number lines, equivalent fractions and comparisons | [3.NF](https://www.thecorestandards.org/Math/Content/3/NF/)                                                                 |
+| Whispering Woods               | Plurals, verbs, word parts and spelling                         | [L.3](https://www.thecorestandards.org/ELA-Literacy/L/3/)                                                                   |
+| Ancient Library                | Details, sequence, vocabulary and main ideas                    | [RL.3](https://www.thecorestandards.org/ELA-Literacy/RL/3/) and [RI.3](https://www.thecorestandards.org/ELA-Literacy/RI/3/) |
+| Golden Valley                  | Making change as enrichment, elapsed time, area and perimeter   | [3.MD](https://www.thecorestandards.org/Math/Content/3/MD/)                                                                 |
 
 Guardian Grove mixes three core questions with two applied problems at each regular stop. Thinking Wilds adds a reasoning problem at levels 2, 4 and 5 of each path. Both adventures use original questions and visual clues from `learning.js`.
 
 Include `grade3.js` and `learning.js` when deploying the sync service. The ledger saves checkpoints in `grove3` by mode and trail. Use independent progress and badge keys for future grade maps.
+
+### Math mastery
+
+The 16 stops on Wolfwood Trail, Dragon Ridge, Crystal River and Golden Valley track mastery. Spelling, reading and fraction stops do not yet, because they have too few questions.
+
+- **Learned** is the first clear. **Practiced** is a passed check at least 3 days later for 2 stars. **Mastered** is another passed check at least 3 weeks after that for 3 stars. Checks need 4 of 5 on the first try. Replays before a check opens are practice only.
+- **Prove it** masters an open or cleared stop in one round with 9 of 10 on the first try. It pays every star that stop has left. After two misses it opens again in a week.
+- A mastered skill is never due again and pays no more stars. Replays show a personal best. Mastering a skill also lets the child choose one missing Guardian Grove card.
+- A missed check keeps the current step and reopens the next day. Restarting after a miss uses up that check.
+- **Comeback Trail** on the Adventure board suggests up to three skills that are ready for a check. It is optional.
+- Stops cleared before this feature count as Learned and are ready for a check. The three modes share mastery except for Wolfwood stops 2 to 4, which use larger numbers in the higher modes.
+- **Guild Masters → report card** shows each skill, how it was mastered, recent first-try scores and the next check date.
+
+Progress is saved in `mastery` on the family ledger. Include `mastery.js` when deploying the sync service, and deploy the service before or with the website. The app hides these controls until the service supports them.
 
 ### Thinking Wilds
 
@@ -76,7 +90,7 @@ Deploy `weekly.js` and `sharp` with the sync service. The private gallery is sep
 2. Both families create separate sync accounts first. The receiving parent enters the invitation under **Guild Masters → Family connections** and selects **Request friendship**.
 3. Keep the family ID shown under Friends & teams for signing in on another device. Confirm the ID with the inviting parent, who approves the connection in Guild Masters.
 4. Choose **Share these details with friends** to approve the nickname, avatar and bio. Edits need fresh approval. As soon as both parents approve the connection, friends see level, displayed badges, pet and gear. Teammates see contribution status. Hiding profile details leaves this progress visible. Remove the friendship to stop sharing. Dreams, balances, earnings, purchases, wish lists, individual scores and diary entries stay private. Messages are preset cheers.
-5. Choose two to six mutually approved friends including yourself. Each hero needs 8 of 10 correct in a team battle. For shared real-world missions, each parent verifies and can reward only their own child.
+5. Choose two to six mutually approved friends including yourself. Each hero needs 10 of 10 correct in a team battle. For shared real-world missions, each parent verifies and can reward only their own child.
 
 ### Moving from Sophieville
 

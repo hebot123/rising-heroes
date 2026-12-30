@@ -20,7 +20,14 @@ import {
 import { Wilds, WildReport } from "./Wilds";
 import { games } from "./puzzles";
 import { Compass } from "lucide-react";
-import { stars } from "./ledger";
+import { stars, dateKey } from "./ledger";
+import {
+  MathMastery,
+  ReportCard,
+  masteredCount,
+  shortDate,
+} from "./ReportCard";
+import { gaps, skill, skillsOf, tracked } from "./mastery";
 import { trails } from "./grade3";
 import {
   RotateCcw,
@@ -97,6 +104,7 @@ function Hero(props) {
             Visit my pet · {petName(s.camp)}
           </button>
         )}
+        {props.mastery && <MathMastery {...props} />}
         <SkillLinks {...props} />
       </section>
       <section>
@@ -159,6 +167,7 @@ function Hero(props) {
 function Replay({ s, g, send, open, busy, retry = false }) {
   const round = retry ? s.result : s.fight;
   const { kind, table, team, stage } = round;
+  if (round.proof) return null;
   if (!table && !team && kind !== 7 && (stage || 5) > progress(s, kind) + 1)
     return null;
   if (!canFight(s, kind, s.tier || 0)) return null;
@@ -445,7 +454,10 @@ function Fight(props) {
       <h2>{f.stage ? trails[f.kind][f.stage + 1] : b[1]}</h2>
       <p>
         {f.stage
-          ? "Stop " + f.stage + " · 4 correct to pass"
+          ? f.proof
+            ? "Prove it · 9 of 10 on the first try"
+            : (f.check ? "Mastery check" : "Stop " + f.stage) +
+              " · 4 correct to pass"
           : f.team
             ? "Team boss · 10 correct to win"
             : f.table
@@ -511,8 +523,63 @@ const spots = [
   [50, 91],
   [50, 23],
 ];
+function bestRound({ best }) {
+  return best
+    ? " · Best " +
+        best[0] +
+        "/5" +
+        (best[1] == null ? "" : " in " + best[1] + "s")
+    : "";
+}
+function stopNote(x) {
+  if (x.step === 3) return "🏆 Mastered" + bestRound(x);
+  if (!x.step)
+    return x.canProve
+      ? "Already know this one?"
+      : "Prove it opens again " + shortDate(x.proofWait);
+  const name = x.step === 1 ? "Learned" : "Practiced";
+  return (
+    name +
+    (x.due
+      ? " · Ready for a check"
+      : x.next
+        ? " · Next check from " + shortDate(x.next)
+        : "") +
+    bestRound(x)
+  );
+}
+function MasteryNews({ r }) {
+  const { step, up, best } = r.mastery;
+  const passed = up && step > 1;
+  return (
+    <>
+      {passed && (
+        <h3>{step === 3 ? "🏆 Skill mastered!" : "🌟 Skill practiced!"}</h3>
+      )}
+      {up && (
+        <p>
+          {step === 3
+            ? "You never have to do this one again. Play it any time for fun."
+            : step === 2
+              ? "One more check in about three weeks and it’s mastered."
+              : "Learned! A check opens in " + gaps.practice + " days."}
+        </p>
+      )}
+      {!r.won && r.proof && (
+        <p>
+          Prove it opens again in a week. You can still master this skill step
+          by step.
+        </p>
+      )}
+      {!r.won && r.check && (
+        <p>You keep everything you earned. This check opens again tomorrow.</p>
+      )}
+      {best && <p>New personal best!</p>}
+    </>
+  );
+}
 function Arena(props) {
-  const { s, send, nav, trail, goTrail, timed, time, busy } = props;
+  const { s, send, open, nav, trail, goTrail, timed, time, busy, now } = props;
   const tier = s.tier || 0;
   const victories = trails.slice(0, 7).filter((_, i) => cleared(s, i)).length;
   const start = (kind, stage = 0, table = 0) =>
@@ -627,10 +694,23 @@ function Arena(props) {
         </div>
       </>
     );
-  const [name, skill, ...lessons] = trails[trail];
+  const [name, topic, ...lessons] = trails[trail];
   const [icon, guardian, , badge, points, loot] = bosses[trail];
   const n = progress(s, trail),
     final = trail === 7;
+  const day = dateKey(s, now),
+    checks = props.mastery && tracked(trail, 1);
+  function prove(stage) {
+    const action = {
+      type: "startFight",
+      kind: trail,
+      stage,
+      proof: true,
+      timed,
+    };
+    if (s.fight) open("Start over?", action);
+    else send(action, "Battle");
+  }
   return (
     <div className="grove-trail">
       <div className="grove-tools">
@@ -647,7 +727,11 @@ function Arena(props) {
         }}
       >
         <div>
-          <small>Grade 3 · {skill}</small>
+          <small>
+            Grade 3 · {topic}
+            {checks &&
+              " · " + masteredCount(skillsOf(s, trail, day)) + " of 4 mastered"}
+          </small>
           <h2>{name}</h2>
         </div>
         <span aria-hidden="true">{icon}</span>
@@ -658,12 +742,20 @@ function Arena(props) {
             ? "Your seven badges opened this path. Answer questions from every trail to protect the grove."
             : "Get 4 of 5 right at each stop to earn a star and open the next one."}
         </p>
+        {checks && (
+          <p>
+            Pass a check a few days later, then one a few weeks after that, to
+            master a skill. Already know it? Get 9 of 10 right in Prove it and
+            master it today.
+          </p>
+        )}
         <div className="trail-stops">
           {[...lessons, guardian].map((title, i) => {
             const boss = i === lessons.length,
               done = final ? n === 5 : i < n,
               locked = final ? !canFight(s, trail, tier) : i > n;
-            return (
+            const sk = checks && !boss && skill(s, trail, i + 1, day);
+            const stop = (
               <button
                 key={title}
                 disabled={busy || locked}
@@ -679,7 +771,11 @@ function Arena(props) {
                     {boss
                       ? "Guardian · 20 of 20 correct"
                       : done
-                        ? "Star earned"
+                        ? sk?.step === 3
+                          ? "Play again any time, just for fun"
+                          : sk?.due
+                            ? "Check ready · 5 questions"
+                            : "Star earned"
                         : "5 questions"}
                   </small>
                 </span>
@@ -691,6 +787,23 @@ function Arena(props) {
                   <ChevronRight />
                 )}
               </button>
+            );
+            if (!sk || locked) return stop;
+            return (
+              <div
+                key={title}
+                className={"stop-row " + (sk.step === 3 ? "mastered" : "")}
+              >
+                {stop}
+                <div className="stop-mastery">
+                  <small>{stopNote(sk)}</small>
+                  {sk.canProve && (
+                    <button disabled={busy} onClick={() => prove(i + 1)}>
+                      Prove it
+                    </button>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>
@@ -771,6 +884,12 @@ function Results(props) {
             ? " · +" + r.earned + (r.earned === 1 ? " star" : " stars")
             : " · Already earned"}
         </p>
+      )}
+      {props.mastery && r.mastery && <MasteryNews r={r} />}
+      {r.pick && (
+        <button onClick={() => nav("Card album")}>
+          Choose a card you’re missing
+        </button>
       )}
       <EggFind {...props} result={r} />
       {r.won && <RegionCard {...props} region={1} />}
@@ -883,7 +1002,7 @@ export function FriendPrivacy() {
     </div>
   );
 }
-export function Guild({ s, g, send, manage = false }) {
+export function Guild({ s, g, send, now, mastery, manage = false }) {
   const run = (type, data = {}, msg) => send({ type, ...data }, null, msg);
   return (
     <>
@@ -949,6 +1068,7 @@ export function Guild({ s, g, send, manage = false }) {
           )}
         </section>
       )}
+      {manage && mastery && <ReportCard s={s} now={now} />}
       {manage && <WildReport s={s} />}
       {!g ? (
         <section>

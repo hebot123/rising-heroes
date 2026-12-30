@@ -155,6 +155,18 @@ export function earnRegion(s, day, region, result) {
   reward.day = day;
   reward.pending++;
 }
+export const missing = (c, region) =>
+  Array.from({ length: setSize }, (_, i) => sets[region].start + i).filter(
+    (id) => !c.cards[id],
+  );
+// Mastering a skill lets the child choose a card that is still missing.
+export function earnPick(s, day, region, result) {
+  const c = (s.camp = campView(s, day));
+  const picks = c.picks?.[region] || 0;
+  if (picks >= missing(c, region).length) return;
+  (c.picks ??= {})[region] = picks + 1;
+  result.pick = true;
+}
 function check(test, message = "Try another item.") {
   if (!test) throw Error(message);
 }
@@ -225,6 +237,19 @@ export function campAction(s, a, day) {
       c.cards[id] = (c.cards[id] || 0) + 1;
       c.today[key] = { id, duplicate };
       c.today.latest = key;
+      break;
+    }
+    case "campPick": {
+      const { region } = a;
+      check(
+        Number.isInteger(region) &&
+          sets[region] &&
+          c.picks?.[region] > 0 &&
+          missing(c, region).includes(target),
+        "Choose a card you haven’t found yet.",
+      );
+      c.picks[region]--;
+      c.cards[target] = 1;
       break;
     }
     case "campFind":

@@ -14,6 +14,7 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
+import { comebacks, skillName } from "./mastery.js";
 import { trails } from "./grade3.js";
 import { lands } from "./puzzles.js";
 import { dateKey, finished } from "./ledger.js";
@@ -299,10 +300,10 @@ export function CampMap({ s, now, nav, send, busy, payday, open }) {
     </div>
   );
 }
-export function CampPage({ s, now, nav, page, send, busy, open }) {
+export function CampPage({ s, now, nav, page, send, busy, open, mastery }) {
   const day = dateKey(s, now),
     c = campView(s, day);
-  const props = { c, day, nav, send, busy, open };
+  const props = { s, c, day, nav, send, busy, open, mastery };
   const Body = [Room, Board, Nest, Shop, Album][campPages.indexOf(page)];
   return (
     <div className="camp">
@@ -326,7 +327,38 @@ export function CampPage({ s, now, nav, page, send, busy, open }) {
     </div>
   );
 }
-function Board({ c, day, nav, send, busy }) {
+// Optional. Only skills still being learned appear, and skipping costs nothing.
+function ComebackTrail({ s, day, send, open, busy }) {
+  const due = comebacks(s, day);
+  if (!due.length) return null;
+  return (
+    <section className="camp-list">
+      <h2>Comeback Trail</h2>
+      <p>Skills ready for a quick check. Pick one if you like.</p>
+      {due.map(({ kind, stage, step }) => (
+        <div key={kind + "-" + stage}>
+          <b>
+            {skillName(kind, stage)}
+            <small>
+              {trails[kind][1]} · +{step + 1} stars
+            </small>
+          </b>
+          <button
+            disabled={busy}
+            onClick={() => {
+              const action = { type: "startFight", kind, stage };
+              if (s.fight) open("Start over?", action);
+              else send(action, "Battle");
+            }}
+          >
+            Check it
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
+function Board({ s, c, day, nav, send, busy, open, mastery }) {
   const { done, bonus } = c.today;
   return (
     <>
@@ -381,6 +413,7 @@ function Board({ c, day, nav, send, busy }) {
           </div>
         ))}
       </section>
+      {mastery && <ComebackTrail {...{ s, day, send, open, busy }} />}
       <div className="camp-head">
         <b>
           {Math.min(3, done.length)}/3 adventures ·{" "}
@@ -400,15 +433,19 @@ function Board({ c, day, nav, send, busy }) {
 function Album({ c, send, busy, nav, day }) {
   const { latest, bonus, chest, done } = c.today;
   const last = c.today[latest];
+  const choose = sets.findIndex((_, i) => c.picks?.[i] > 0);
   const [region, switchSet] = useState(
-    last
-      ? setFor(last.id)
-      : Math.max(
-          0,
-          sets.findIndex((_, i) => ready(c, i)),
-        ),
+    choose >= 0
+      ? choose
+      : last
+        ? setFor(last.id)
+        : Math.max(
+            0,
+            sets.findIndex((_, i) => ready(c, i)),
+          ),
   );
   const [selected, select] = useState(null);
+  const picks = c.picks?.[region] || 0;
   const { name, start, page } = sets[region];
   const owned = count(c, region);
   const recent = last && setFor(last.id) === region ? last : null;
@@ -528,6 +565,12 @@ function Album({ c, send, busy, nav, day }) {
               </div>
             </>
           )}
+          {picks > 0 && owned < setSize && (
+            <p>
+              <b>You mastered a skill!</b> Choose {picks} missing{" "}
+              {picks === 1 ? "card" : "cards"} below.
+            </p>
+          )}
           <small>Extra copies earn 5 Adventure Coins.</small>
         </div>
       </div>
@@ -546,8 +589,10 @@ function Album({ c, send, busy, nav, day }) {
             <button
               key={id}
               className={"collector r" + rarity(id).start}
-              disabled={!c.cards[id]}
+              disabled={!c.cards[id] && (!picks || busy)}
               onClick={() => {
+                if (!c.cards[id])
+                  send({ type: "campPick", region, target: id });
                 select(id);
                 window.scrollTo(0, 0);
               }}
@@ -559,7 +604,13 @@ function Album({ c, send, busy, nav, day }) {
                   <LockKeyhole />
                 </span>
               )}
-              <b>{c.cards[id] ? name : "No. " + (i + 1)}</b>
+              <b>
+                {c.cards[id]
+                  ? name
+                  : picks
+                    ? "Choose " + name
+                    : "No. " + (i + 1)}
+              </b>
               {region > 0 && <small>{habitat(id)}</small>}
               <small>
                 {rarity(id).name}

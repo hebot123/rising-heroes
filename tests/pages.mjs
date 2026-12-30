@@ -55,7 +55,7 @@ try {
   async function checkTrails(tab, indices) {
     for (const index of indices) {
       await tab.locator(".grove-pin").nth(index).click();
-      const rows = tab.locator(".trail-stops button");
+      const rows = tab.locator(".trail-stops button:has(.marker)");
       await rows.first().waitFor();
       assert.equal(await rows.count(), index === 7 ? 1 : 5);
       for (const width of [375, 820, 1200]) {
@@ -107,6 +107,7 @@ try {
   await completed.setViewportSize({ width: 375, height: 820 });
   await click(completed, /Whispering Woods/);
   await completed.locator(".trail-stops button").first().click();
+  await completed.locator(".grove-answer").waitFor();
   for (let i = 0; i < 5; i++) {
     const card = await completed.evaluate(
       (i) =>

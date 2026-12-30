@@ -1,0 +1,77 @@
+.trail-stops .stop-row {
+  display: grid;
+  gap: 6px;
+}
+.trail-stops .stop-mastery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px 8px 12px;
+  color: #514968;
+}
+.trail-stops .stop-mastery small {
+  margin: 0;
+}
+.trail-stops .stop-mastery button {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+.trail-stops .mastered > button {
+  background: #fff0c2;
+  color: #6f4309;
+}
+.mastery-summary p,
+.report-card h3,
+.report-card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mastery-summary p {
+  margin: 10px 0;
+}
+.report-subject {
+  border-top: 1px solid #e9e5f1;
+  padding: 12px 0;
+}
+.report-card h3 {
+  margin: 4px 0;
+}
+.report-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.report-card li {
+  padding: 8px 0;
+}
+.report-card li small {
+  display: block;
+}
+.step {
+  flex: none;
+  border-radius: 14px;
+  padding: 5px 11px;
+  font-size: 14px;
+  background: #f2f2f7;
+  color: #5b5970;
+}
+.step-1 {
+  background: #e6efff;
+  color: #274d91;
+}
+.step-2 {
+  background: #ece5ff;
+  color: #55369c;
+}
+.step-3 {
+  background: #d9f4e8;
+  color: #135a47;
+}
+.mastery-summary {
+  margin: 20px 0;
+}
