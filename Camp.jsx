@@ -30,6 +30,7 @@ import {
   rarity,
   tiers,
   furniture,
+  sizes,
 } from "./camp.js";
 export const campPages = [
   "Treehouse",
@@ -847,8 +848,8 @@ function Shop({ c, nav, busy, send }) {
   return (
     <>
       <p>
-        Adventure Coins are just for play. Earn 2 per quest, 5 per verified
-        mission and 5 per board adventure. Your wallet stays the same.
+        Bigger items cost more Adventure Coins. Tap your coin balance to find
+        ways to earn more. Your wallet stays the same.
       </p>
       <div className="camp-tools">
         <button onClick={() => nav("Treehouse")}>Visit treehouse</button>
@@ -869,7 +870,7 @@ function Shop({ c, nav, busy, send }) {
                 disabled={busy || price > c.coins}
                 onClick={() =>
                   send(
-                    { type: "campBuy", target: id },
+                    { type: "campBuy", target: id, price },
                     null,
                     name + " is in your treehouse basket!",
                   )
@@ -879,6 +880,9 @@ function Shop({ c, nav, busy, send }) {
                 Buy · {price}
               </button>
             )}
+            {!c.owned.includes(id) && price > c.coins && (
+              <small>Save {price - c.coins} more</small>
+            )}
           </div>
         ))}
       </div>
@@ -886,9 +890,6 @@ function Shop({ c, nav, busy, send }) {
   );
 }
 
-const sizes = [
-  26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19,
-];
 const reactions = [
   "A perfect spot for a nap…",
   "Boing! This seat is springy!",

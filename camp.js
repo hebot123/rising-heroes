@@ -1,17 +1,26 @@
-export const furniture = [
-  ["Fern sofa", 15],
-  ["Toadstool seat", 10],
-  ["Tea table", 0],
-  ["Moon rug", 0],
-  ["Sprout", 5],
-  ["Story shelf", 15],
-  ["Bloom lamp", 10],
-  ["Fish bowl", 20],
-  ["Berry cake", 5],
-  ["Teddy", 0],
-  ["Tiny piano", 25],
-  ["Telescope", 20],
+// Width as a percentage of the room. IDs also index the illustration sheet.
+export const sizes = [
+  26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19,
 ];
+const starters = [2, 3, 9];
+// Price by the square footprint, rounded to a five-coin board reward.
+export const furniture = [
+  "Fern sofa",
+  "Toadstool seat",
+  "Tea table",
+  "Moon rug",
+  "Sprout",
+  "Story shelf",
+  "Bloom lamp",
+  "Fish bowl",
+  "Berry cake",
+  "Teddy",
+  "Tiny piano",
+  "Telescope",
+].map((name, id) => [
+  name,
+  starters.includes(id) ? 0 : 5 * Math.round(sizes[id] ** 2 / 40),
+]);
 export const companions = [
   "Cloud dragon",
   "Winged fox",
@@ -98,7 +107,7 @@ export function draw(roll, pick, region = 0) {
 export function campView(s, day) {
   const camp = s.camp ?? {
     coins: 15,
-    owned: [2, 3, 9],
+    owned: [...starters],
     layout: { 2: [35, 74], 3: [53, 81], 9: [68, 71] },
     warmth: 0,
     cards: {},
@@ -244,6 +253,10 @@ export function campAction(s, a, day) {
           !c.owned.includes(target),
       );
       const price = furniture[target][1];
+      check(
+        a.price === price,
+        "The shop price changed. Reload the app to see the new price.",
+      );
       check(c.coins >= price, "You need more Adventure Coins.");
       c.coins -= price;
       c.owned.push(target);

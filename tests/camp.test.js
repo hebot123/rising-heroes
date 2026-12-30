@@ -33,11 +33,13 @@ test("Camp starts on existing ledgers, keeps egg warmth, protects room ownership
   assert.equal(s.camp, undefined);
   s.camp = { ...campView(s, day), foundIn: "Guardian Grove" };
   assert.throws(() => run(s, "campBonus"));
-  assert.throws(() => run(s, "campBuy", { target: 10 }));
+  assert.throws(() => run(s, "campBuy", { target: 10, price: 55 }));
   assert.throws(() => run(s, "campMove", { target: 10, x: 40, y: 80 }));
-  run(s, "campBuy", { target: 0 });
+  s.camp.coins = 85;
+  assert.throws(() => run(s, "campBuy", { target: 0, price: 15 }));
+  run(s, "campBuy", { target: 0, price: 85 });
   assert.equal(s.camp.coins, 0);
-  assert.throws(() => run(s, "campBuy", { target: 0 }));
+  assert.throws(() => run(s, "campBuy", { target: 0, price: 85 }));
   assert.throws(() => run(s, "campMove", { target: 0, x: -1, y: 101 }));
   run(s, "campMove", { target: 0, x: 42, y: 65 });
   run(s, "campStore", { target: 0 });
