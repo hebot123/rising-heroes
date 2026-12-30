@@ -468,6 +468,16 @@ section {
 }
 footer {
   margin: 18px 0;
+  flex-wrap: wrap;
+}
+.app-update.row {
+  flex-wrap: wrap;
+  background: #f1ebff;
+  color: #49327c;
+  margin-bottom: 16px;
+}
+.app-update .grow {
+  flex: 1 1 240px;
 }
 footer button,
 footer {

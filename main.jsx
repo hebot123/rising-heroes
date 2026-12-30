@@ -59,6 +59,7 @@ import {
 import { deviceRequest, downloadBackup, syncActive } from "./device.js";
 import { Paths, Starlands, Guild } from "./Starlands";
 import { SundayRecap } from "./WeeklyChallenge.jsx";
+import { useAppUpdate } from "./useAppUpdate.jsx";
 import { traits } from "./heroes";
 const onDevice = import.meta.env.MODE === "pages";
 const base = import.meta.env.BASE_URL;
@@ -168,6 +169,7 @@ function App() {
     [error, fail] = useState(""),
     [toast, tell] = useState(""),
     [busy, setBusy] = useState(false);
+  const update = useAppUpdate(busy);
   const guard = useRef(false),
     timer = useRef(),
     admin = useRef(),
@@ -312,6 +314,7 @@ function App() {
     return (
       <main className="gate">
         {logo}
+        {update.banner}
         <section>
           {payload ? (
             <form
@@ -331,6 +334,7 @@ function App() {
           )}
           {warning}
         </section>
+        {update.button}
       </main>
     );
   const { s, demo, parent, key, localOnly } = payload,
@@ -522,6 +526,7 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        {update.banner}
         {!modal && warning}
         {page === "Word Quest" ? (
           <WordQuest {...{ s, nav, send, busy, now }} />
@@ -1020,6 +1025,7 @@ function App() {
             <RefreshCw size={16} />{" "}
             {payload.cloud ? (busy ? "Syncing…" : "Sync now") : "Refresh"}
           </button>
+          {update.button}
         </footer>
       </main>
       {modal && (
