@@ -217,3 +217,27 @@ test("One card per region per day, only after finishing, with unopened cards sav
     assert.equal(s.camp.cards[id], qty);
   assert.equal(s.wallet, 2350);
 });
+
+test("A second floor costs 200 once, protects the wallet and moves unique items", () => {
+  const s = town();
+  const buy = () => run(s, "campFloor", { confirm: true });
+  const move = () => run(s, "campMove", { target: 9, floor: 2, x: 44, y: 70 });
+  assert.throws(move);
+  s.camp.coins = 199;
+  assert.throws(buy);
+  s.camp.coins = 200;
+  assert.throws(() => run(s, "campFloor"));
+  buy();
+  assert.equal(s.camp.coins, 0);
+  assert.deepEqual(s.camp.upstairs, {});
+  assert.ok(s.camp.layout[9]);
+  s.camp.coins = 300;
+  assert.throws(buy);
+  move();
+  assert.equal(s.camp.layout[9], undefined);
+  assert.deepEqual(s.camp.upstairs[9], [44, 70]);
+  assert.ok(s.camp.layout[2]);
+  run(s, "campStore", { target: 9 });
+  assert.deepEqual(s.camp.upstairs, {});
+  assert.equal(s.wallet, 2350);
+});

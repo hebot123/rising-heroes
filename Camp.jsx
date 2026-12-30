@@ -31,6 +31,7 @@ import {
   tiers,
   furniture,
   sizes,
+  floorCost,
 } from "./camp.js";
 export const campPages = [
   "Treehouse",
@@ -853,6 +854,11 @@ function Shop({ c, nav, busy, send }) {
       </p>
       <div className="camp-tools">
         <button onClick={() => nav("Treehouse")}>Visit treehouse</button>
+        {!c.upstairs && (
+          <button onClick={() => nav("Treehouse")}>
+            Second floor · {floorCost} coins
+          </button>
+        )}
         <button onClick={() => nav("Adventure board")}>Adventure board</button>
       </div>
       <div className="camp-grid">
@@ -905,6 +911,7 @@ const reactions = [
   "You spotted a shooting star!",
 ];
 function openSpot(layout) {
+  if (!Object.keys(layout).length) return [50, 72];
   // Leave space in the center for the egg to hatch.
   const spots = [
     [16, 69],
@@ -924,7 +931,90 @@ function openSpot(layout) {
     );
   return spots.sort((a, b) => clearance(b) - clearance(a))[0];
 }
-function Room({ c, send, busy, nav }) {
+function Room(props) {
+  const { c, busy, send } = props;
+  const [up, setUp] = useState(false);
+  const [confirm, ask] = useState(false);
+  const upstairs = up && !!c.upstairs;
+  return (
+    <>
+      {c.upstairs ? (
+        <div className="camp-tools">
+          {["Downstairs", "Upstairs"].map((label, i) => (
+            <button
+              key={label}
+              className={upstairs === !!i ? "primary" : ""}
+              aria-pressed={upstairs === !!i}
+              disabled={busy}
+              onClick={() => setUp(!!i)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <section className="floor-offer">
+          <div className="loft-preview" aria-hidden="true" />
+          <div>
+            <h3>Build a second floor</h3>
+            <progress
+              aria-label="Second floor savings"
+              value={Math.min(c.coins, floorCost)}
+              max={floorCost}
+            />
+            {c.coins < floorCost ? (
+              <small>
+                {c.coins} / {floorCost} Adventure Coins · Save{" "}
+                {floorCost - c.coins} more
+              </small>
+            ) : confirm ? (
+              <>
+                <p>
+                  Spend {floorCost} Adventure Coins? You’ll have{" "}
+                  {c.coins - floorCost} left.
+                </p>
+                <div className="camp-tools">
+                  <button disabled={busy} onClick={() => ask(false)}>
+                    Cancel
+                  </button>
+                  <button
+                    disabled={busy}
+                    className="primary"
+                    onClick={() => {
+                      setUp(true);
+                      ask(false);
+                      send(
+                        { type: "campFloor", confirm: true },
+                        null,
+                        "Welcome upstairs!",
+                      );
+                    }}
+                  >
+                    Spend {floorCost} coins
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => ask(true)}
+              >
+                Build upstairs · {floorCost} coins
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      <Floor key={String(upstairs)} {...props} upstairs={upstairs} />
+    </>
+  );
+}
+function Floor({ c, send, busy, nav, upstairs }) {
+  const layout = upstairs ? c.upstairs : c.layout;
+  const other = upstairs ? c.layout : c.upstairs;
+  const action = (id) =>
+    layout[id] ? "Select" : other?.[id] ? "Move here" : "Place";
   const [picked, pick] = useState(null),
     [night, setNight] = useState(false),
     [drag, setDrag] = useState(null),
@@ -947,7 +1037,7 @@ function Room({ c, send, busy, nav }) {
     pick(id);
     say("");
     send(
-      { type: "campMove", target: id, x, y },
+      { type: "campMove", target: id, x, y, floor: upstairs ? 2 : 1 },
       null,
       c.today.done.includes("room")
         ? null
@@ -978,7 +1068,8 @@ function Room({ c, send, busy, nav }) {
       if (end) play(d.id);
       return;
     }
-    const [ox, oy] = c.layout[d.id],
+    if (!layout[d.id]) return;
+    const [ox, oy] = layout[d.id],
       x = ox + (100 * dx) / d.box.width,
       y = oy + (100 * dy) / d.box.height;
     const limit = (n) => Math.min(100, Math.max(0, Math.round(n * 10) / 10));
@@ -994,8 +1085,14 @@ function Room({ c, send, busy, nav }) {
           {night ? "Day" : "Night"}
         </button>
       </div>
-      <div className={"room-scene" + (night ? " evening" : "")}>
-        {Object.entries(c.layout).map(([key, coords]) => {
+      <div
+        className={
+          "room-scene" +
+          (upstairs ? " upstairs" : "") +
+          (night ? " evening" : "")
+        }
+      >
+        {Object.entries(layout).map(([key, coords]) => {
           const id = Number(key),
             [x, y] = drag?.id === id ? drag.xy : coords;
           const edge = sizes[id] / 2;
@@ -1070,7 +1167,7 @@ function Room({ c, send, busy, nav }) {
         {picked === c.pet && c.pet && (
           <button onClick={() => nav("Mystery egg")}>Feed or play</button>
         )}
-        {picked != null && c.layout[picked] && (
+        {picked != null && layout[picked] && (
           <button
             disabled={busy}
             onClick={() => {
@@ -1093,13 +1190,13 @@ function Room({ c, send, busy, nav }) {
             <button
               key={id}
               disabled={busy}
-              aria-label={(c.layout[id] ? "Select " : "Place ") + label(id)}
+              aria-label={action(id) + " " + label(id)}
               onClick={() =>
-                c.layout[id] ? play(id) : place(id, ...openSpot(c.layout))
+                layout[id] ? play(id) : place(id, ...openSpot(layout))
               }
             >
               <Art id={id} stage={stageOf(c)} />
-              {c.layout[id] ? "Select" : "Place"}
+              {action(id)}
             </button>
           ))}
         </div>

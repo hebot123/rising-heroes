@@ -1,4 +1,5 @@
 // Width as a percentage of the room. IDs also index the illustration sheet.
+export const floorCost = 200;
 export const sizes = [
   26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19,
 ];
@@ -214,6 +215,7 @@ export function campAction(s, a, day) {
       c.lastPet = c.pet;
       c.owned = c.owned.filter((id) => id !== c.pet);
       delete c.layout[c.pet];
+      if (c.upstairs) delete c.upstairs[c.pet];
       delete c.pet;
       delete c.growth;
       delete c.name;
@@ -262,8 +264,22 @@ export function campAction(s, a, day) {
       c.owned.push(target);
       break;
     }
+    case "campFloor":
+      check(!c.upstairs, "You already have a second floor.");
+      check(
+        a.confirm === true && c.coins >= floorCost,
+        "Save 200 Adventure Coins to build upstairs.",
+      );
+      c.coins -= floorCost;
+      c.upstairs = {};
+      break;
     case "campMove": {
       check(c.owned.includes(target));
+      const room = a.floor === 2 ? c.upstairs : c.layout;
+      check(
+        room && [1, 2].includes(a.floor ?? 1),
+        "Build the second floor first.",
+      );
       const { x, y } = a;
       check(
         Number.isFinite(x) &&
@@ -273,14 +289,17 @@ export function campAction(s, a, day) {
           y >= 0 &&
           y <= 100,
       );
-      const old = c.layout[target];
-      c.layout[target] = [x, y];
+      const old = room[target];
+      delete c.layout[target];
+      if (c.upstairs) delete c.upstairs[target];
+      room[target] = [x, y];
       if (!old || old[0] !== x || old[1] !== y) discover(s, day, "room");
       break;
     }
     case "campStore":
       check(c.owned.includes(target));
       delete c.layout[target];
+      if (c.upstairs) delete c.upstairs[target];
       break;
     default:
       throw Error("Unknown action.");

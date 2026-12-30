@@ -203,6 +203,29 @@ try {
   await click(/Thinking Wilds/);
   await screen("wild");
   assert.equal(await filter(".wild-map"), "none");
+  await p.evaluate(() => {
+    const key = "rising-heroes.practice.v1";
+    const db = JSON.parse(sessionStorage.getItem(key));
+    db.town.camp.coins = 210;
+    sessionStorage.setItem(key, JSON.stringify(db));
+  });
+  await p.reload();
+  await click(/^Treehouse/);
+  await click(/Build upstairs/);
+  await click("Cancel");
+  await see("210 Adventure Coins");
+  await click(/Build upstairs/);
+  await click("Spend 200 coins");
+  await see("10 Adventure Coins");
+  await click("Move here Teddy");
+  await button("Teddy").waitFor();
+  await screen("loft");
+  await click("Downstairs");
+  assert.equal(await button("Teddy").count(), 0);
+  await p.reload();
+  await click(/^Treehouse/);
+  await click("Upstairs");
+  await button("Teddy").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Camp cards, shop, tap, drag, daily bonus, hatch, persistence and responsive layouts passed.",
