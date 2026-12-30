@@ -5,6 +5,8 @@ import { trails } from "./grade3";
 import { progress, tiers } from "./heroes";
 import { dateKey } from "./ledger";
 import { skillKey, skillName, skillsOf, steps, subjects } from "./mastery";
+import { pastWords, wordSkill } from "./words";
+import { wordPool } from "./school";
 import "./mastery.css";
 
 export const shortDate = (day) => DateTime.fromISO(day).toFormat("MMM d");
@@ -45,7 +47,104 @@ function detail(x, s, tier) {
   );
   return other === undefined ? "" : "Mastered in " + tiers[other];
 }
-export function ReportCard({ s, now }) {
+const wordStatus = (x) =>
+  x.missed
+    ? "Missed " + shortDate(x.missed)
+    : x.step === 3
+      ? (x.how === "proof" ? "Knew it on " : "Checked over time · ") +
+        shortDate(x.mastered)
+      : x.next
+        ? "Next check from " + shortDate(x.next)
+        : x.step
+          ? "Ready for a check"
+          : "";
+function Step({ x }) {
+  return (
+    <b className={"step step-" + x.step}>
+      {!x.step && x.missed ? "Learning" : steps[x.step]}
+    </b>
+  );
+}
+function SchoolWords({ s, day }) {
+  const list = s.school,
+    past = pastWords(s);
+  if (!list && !past.length) return null;
+  const tested = list ? wordPool(list, "test") : [];
+  const spelled = tested.map((i) => wordSkill(s, list.words[i], "spell", day));
+  const learning = past.filter((x) => x.spell?.missed || x.mean?.missed);
+  const known = past.filter((x) => x.spell?.step === 3).length;
+  return (
+    <div className="report-subject">
+      {list && (
+        <>
+          <h3>
+            School words · {list.title}
+            {list.testDay >= day && (
+              <small>School test {shortDate(list.testDay)}</small>
+            )}
+          </h3>
+          <p>
+            <strong>
+              {spelled.filter((x) => x.ready).length} of {spelled.length} ready
+              for the spelling test
+            </strong>{" "}
+            · {masteredCount(spelled)} mastered
+          </p>
+          <details>
+            <summary>Word by word</summary>
+            <ul>
+              {list.words.map((entry, i) => {
+                const spell =
+                    tested.includes(i) && wordSkill(s, entry, "spell", day),
+                  mean = entry.meaning && wordSkill(s, entry, "mean", day);
+                return (
+                  <li key={entry.word}>
+                    <span className="grow">
+                      {entry.word}
+                      <small>
+                        {[
+                          spell && wordStatus(spell),
+                          mean &&
+                            "Meaning: " +
+                              (wordStatus(mean) || "Not checked yet"),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                    {(spell || mean) && <Step x={spell || mean} />}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </>
+      )}
+      {past.length > 0 && (
+        <p>
+          <strong>Earlier lists:</strong> {known} of {past.length} words
+          mastered in spelling
+          {learning.length > 0 &&
+            ". Missed last time: " +
+              learning
+                .slice(0, 12)
+                .map((x) => x.word)
+                .join(", ") +
+              (learning.length > 12 ? " and more" : "")}
+        </p>
+      )}
+      <p>
+        <small>
+          Ready means right first time from hearing the word. Mastered means
+          your child could spell it before any practice here, or got it right
+          again after 3 days and after 3 more weeks. Meanings are multiple
+          choice, so they always need a later check.
+        </small>
+      </p>
+    </div>
+  );
+}
+export function ReportCard({ s, now, words }) {
   const day = dateKey(s, now),
     tier = s.tier || 0;
   const rows = subjects.map((kind) => [kind, skillsOf(s, kind, day)]);
@@ -72,6 +171,7 @@ export function ReportCard({ s, now }) {
         skill, or getting 9 of 10 right first time in a Prove it round. Mastered
         skills are never assigned again.
       </p>
+      {words && <SchoolWords s={s} day={day} />}
       {rows.map(([kind, skills]) => (
         <div className="report-subject" key={kind}>
           <h3>

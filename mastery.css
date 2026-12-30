@@ -75,3 +75,7 @@
 .mastery-summary {
   margin: 20px 0;
 }
+.report-subject summary {
+  cursor: pointer;
+  padding: 6px 0;
+}

@@ -72,7 +72,8 @@ const tab = async () => {
   p.on("pageerror", (e) => console.error(e.message));
   if (!process.env.TEST_PUBLISHED)
     await p.route(root + "**", (r) => {
-      const f = r.request().url().slice(root.length) || "index.html";
+      const f =
+        r.request().url().slice(root.length).split("?")[0] || "index.html";
       return r.fulfill({ path: path.join("pages-dist", f) });
     });
   await p.route(
@@ -139,6 +140,7 @@ try {
   await see(b, "1 of 1 right");
   await click(a, "Sync now");
   await see(a, "Last spelling test");
+  await see(a, "1 of 1 ready");
   await click(a, "Change town name");
   const updated = townName + " Oaks";
   await fill(a, "townName", updated);

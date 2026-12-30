@@ -82,6 +82,7 @@ export function guild(root) {
       activities,
       presets,
       mastery: true,
+      words: true,
       code: admin
         ? g.invites.find((x) => x.owner === id && x.until > Date.now())?.code
         : null,

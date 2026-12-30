@@ -15,6 +15,15 @@ import {
   normalizeWord,
   wordPool,
 } from "./school.js";
+import {
+  comebackWords,
+  neededWords,
+  skillOf,
+  stillLearning,
+  wordSkill,
+} from "./words.js";
+import { steps } from "./mastery.js";
+import { shortDate } from "./ReportCard.jsx";
 import { dateKey } from "./ledger.js";
 import { EggFind, RegionCard } from "./Camp.jsx";
 import "./school.css";
@@ -35,7 +44,13 @@ const games = {
   meaning: ["🗝️", "Clue keeper", "Use each meaning to unlock the right word."],
 };
 
-export function Homework({ s, send, busy }) {
+const daysTo = (list, day) =>
+  list.testDay >= day
+    ? Math.round((Date.parse(list.testDay) - Date.parse(day)) / 86400000)
+    : null;
+const countdown = (n) =>
+  n === 0 ? "Test today" : n === 1 ? "Test tomorrow" : "Test in " + n + " days";
+export function Homework({ s, send, busy, words: tracking }) {
   const list = s.school;
   const [draft, edit] = useState(null);
   const [remove, confirm] = useState(false);
@@ -50,6 +65,7 @@ export function Homework({ s, send, busy }) {
       editing: !!list && !fresh,
       previous: list?.id ?? null,
       title: fresh ? "" : list?.title || "",
+      testDay: fresh ? "" : list?.testDay || "",
       spelling: entries
         .filter((x) => x.spelling)
         .map((x) => x.word)
@@ -141,7 +157,8 @@ export function Homework({ s, send, busy }) {
       {remove && (
         <>
           <p>
-            Remove this list and its practice progress? Earned rewards stay.
+            Remove this list and its practice progress? Earned rewards
+            {tracking ? " and mastered words" : ""} stay.
           </p>
           <div className="school-buttons">
             <button
@@ -182,6 +199,17 @@ export function Homework({ s, send, busy }) {
               maxLength={50}
             />
           </label>
+          {tracking && (
+            <label>
+              School test day (optional)
+              <input
+                type="date"
+                name="testDay"
+                value={draft.testDay}
+                onChange={update}
+              />
+            </label>
+          )}
           <div className="school-fields">
             <label>
               Spelling words<small>One per line or separated by commas.</small>
@@ -223,7 +251,9 @@ export function Homework({ s, send, busy }) {
             <small>
               {draft.editing
                 ? "Saving ends the current round. Practice counts stay for unchanged words."
-                : "Saving replaces this list and starts practice progress over."}{" "}
+                : tracking
+                  ? "Saving replaces this list. Word mastery is kept, and unfinished words can come back for a check."
+                  : "Saving replaces this list and starts practice progress over."}{" "}
               Earned rewards stay.
             </small>
           )}
@@ -329,7 +359,88 @@ function ReaderSettings({ preference, select }) {
   );
 }
 
-export function WordQuest({ s, now, send, busy, nav }) {
+// Counts only. Listing the words here would give away the test.
+function WordProgress({ s, list, day, busy, start }) {
+  const pool = wordPool(list, "test");
+  const skills = pool.map((i) => wordSkill(s, list.words[i], "spell", day));
+  const at = (n) => skills.filter((x) => x.step === n).length;
+  const need = neededWords(s, list, pool, "test", day).length;
+  const fresh = skills.every((x) => !x.step && !x.missed);
+  const next = skills
+    .map((x) => x.next)
+    .filter(Boolean)
+    .sort()[0];
+  return (
+    <section className="word-progress">
+      <h2>
+        {skills.filter((x) => x.ready).length} of {pool.length} words ready
+      </h2>
+      <p>
+        {steps
+          .map(
+            (name, n) =>
+              at(n) && at(n) + " " + (n ? name.toLowerCase() : "to learn"),
+          )
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      {fresh ? (
+        <p>
+          Start with the Spelling Test. Words you already know are mastered
+          right away, so you can skip practicing them.
+        </p>
+      ) : need > 0 ? (
+        <p>Practice the tricky ones, then check them.</p>
+      ) : next ? (
+        <p>You’re ready! The next check opens {shortDate(next)}.</p>
+      ) : (
+        <p>🏅 You mastered every word! Play any game just for fun.</p>
+      )}
+      <div className="school-buttons">
+        {need > 0 && (
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() => start("test", { focus: true })}
+          >
+            {fresh ? "Take the Spelling Test" : "Check my words"} · {need}
+          </button>
+        )}
+        {["test", "meaning"].map((mode) => {
+          const n = comebackWords(s, skillOf(mode), day).length;
+          return n ? (
+            <button
+              key={mode}
+              disabled={busy}
+              onClick={() => start(mode, { comeback: true })}
+            >
+              Comeback words · {mode === "test" ? "Spelling" : "Meanings"} · {n}
+            </button>
+          ) : null;
+        })}
+      </div>
+    </section>
+  );
+}
+function WordNews({ result }) {
+  return (
+    <>
+      {[3, 2, 1].map((step) => {
+        const words = result.moved.filter((x) => x.step === step);
+        return words.length ? (
+          <p key={step}>
+            <b>
+              {step === 3 ? "🏅 " : ""}
+              {steps[step]}:
+            </b>{" "}
+            {words.map((x) => x.word).join(", ")}
+          </p>
+        ) : null;
+      })}
+    </>
+  );
+}
+export function WordQuest({ s, now, send, busy, nav, words: tracking }) {
   const [preference, select] = useState(() => {
     try {
       return localStorage.getItem(readerKey) || "";
@@ -351,8 +462,10 @@ export function WordQuest({ s, now, send, busy, nav }) {
       </>
     );
   const { round: r, result } = list;
-  const start = (mode, review = false) =>
-    send({ type: "wordStart", list: list.id, mode, review }, "Word Quest");
+  const day = dateKey(s, now),
+    left = daysTo(list, day);
+  const start = (mode, options) =>
+    send({ type: "wordStart", list: list.id, mode, ...options }, "Word Quest");
   return (
     <div className="word-quest">
       <div className="word-tools">
@@ -360,7 +473,10 @@ export function WordQuest({ s, now, send, busy, nav }) {
         {voice && <ReaderSettings {...{ preference, select }} />}
       </div>
       <div className="word-banner">
-        <small>{list.title}</small>
+        <small>
+          {list.title}
+          {left !== null && " · " + countdown(left)}
+        </small>
         <h1>Word Quest</h1>
         {r ? (
           <div
@@ -405,15 +521,19 @@ export function WordQuest({ s, now, send, busy, nav }) {
               <h2>🏆 {games[result.mode][1]} complete!</h2>
               <p>
                 {result.first} of {result.count} right on the first try
-                {result.earned ? " · +3 stars" : ""}
+                {result.earned ? " · +" + result.earned + " stars" : ""}
               </p>
+              {result.moved && <WordNews result={result} />}
               <EggFind {...{ s, result, nav }} />
               <RegionCard {...{ s, now, send, busy }} region={1} />
             </section>
           )}
+          {tracking && <WordProgress {...{ s, list, day, busy, start }} />}
           {list.review.length > 0 && (
-            <div className="school-buttons">
+            <div className="school-buttons word-tricky">
               {modes.map((mode) => {
+                // "Check my words" already covers missed test words.
+                if (tracking && mode === "test") return null;
                 const n = list.review.filter(
                   (miss) => miss.mode === mode,
                 ).length;
@@ -422,7 +542,7 @@ export function WordQuest({ s, now, send, busy, nav }) {
                     key={mode}
                     className="primary"
                     disabled={busy}
-                    onClick={() => start(mode, true)}
+                    onClick={() => start(mode, { review: true })}
                   >
                     Practice tricky words · {games[mode][1]} · {n}
                   </button>
@@ -449,7 +569,16 @@ export function WordQuest({ s, now, send, busy, nav }) {
                       <>
                         {pool.filter((i) => list.played[mode]?.[i]).length}/
                         {pool.length} practiced · Play{" "}
-                        {Math.min(5, nextPool(list, mode).length)}
+                        {Math.min(
+                          5,
+                          nextPool(
+                            list,
+                            mode,
+                            tracking
+                              ? stillLearning(s, list, pool, mode, day)
+                              : pool,
+                          ).length,
+                        )}
                       </>
                     )}
                   </strong>
@@ -460,6 +589,8 @@ export function WordQuest({ s, now, send, busy, nav }) {
           <p>
             Practice up to five words at a time. The test uses your whole
             spelling list.
+            {tracking &&
+              " A word moves up when you get it right first time in the Spelling Test or Clue keeper. Each newly mastered word earns 1 star, up to 5 a round. Practice shows you the word, so check it again on another day."}
           </p>
         </>
       )}
@@ -470,7 +601,8 @@ function Question({ list, r, send, busy, preference }) {
   const { step, mode } = r;
   const card = r.cards[step],
     { tiles, choices, solved, misses } = card;
-  const { word, meaning } = list.words[card.index];
+  const words = r.words || list.words;
+  const { word, meaning } = words[card.index];
   const [draft, type] = useState(""),
     [picked, pick] = useState([]),
     [peek, show] = useState(false),
@@ -520,7 +652,7 @@ function Question({ list, r, send, busy, preference }) {
           {meaning && <p>{meaning}</p>}
           <div className="wild-correct">
             <strong>
-              <Check /> Correct!
+              <Check /> {card.step ? steps[card.step] + "!" : "Correct!"}
             </strong>
             <button
               disabled={busy}
@@ -627,10 +759,10 @@ function Question({ list, r, send, busy, preference }) {
                       key={i}
                       type="button"
                       disabled={busy}
-                      aria-pressed={draft === list.words[i].word}
-                      onClick={() => type(list.words[i].word)}
+                      aria-pressed={draft === words[i].word}
+                      onClick={() => type(words[i].word)}
                     >
-                      {list.words[i].word}
+                      {words[i].word}
                     </button>
                   ))}
                 </div>

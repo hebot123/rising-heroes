@@ -339,6 +339,7 @@ function App() {
     );
   // A sync service that hasn't been updated yet can't record mastery.
   const mastery = !payload.cloud || !!payload.guild?.mastery;
+  const words = !payload.cloud || !!payload.guild?.words;
   const { s, demo, parent, key, localOnly } = payload,
     now = Date.now() + offset.current;
   function nav(p) {
@@ -531,11 +532,11 @@ function App() {
         {update.banner}
         {!modal && warning}
         {page === "Word Quest" ? (
-          <WordQuest {...{ s, nav, send, busy, now }} />
+          <WordQuest {...{ s, nav, send, busy, now, words }} />
         ) : campPages.includes(page) ? (
           <CampPage
             key={page}
-            {...{ page, s, nav, send, busy, now, open, mastery }}
+            {...{ page, s, nav, send, busy, now, open, mastery, words }}
           />
         ) : [
             "Hero",
@@ -549,7 +550,7 @@ function App() {
             "GroveGames",
           ].includes(page) ? (
           <Starlands
-            {...{ page, s, nav, send, open, busy, now, mastery }}
+            {...{ page, s, nav, send, open, busy, now, mastery, words }}
             g={payload.guild}
             newMission={(attr) => {
               if (parent) {
@@ -931,10 +932,10 @@ function App() {
                 </section>
                 <Homework
                   key={s.school?.id || "empty"}
-                  {...{ s, send, busy }}
+                  {...{ s, send, busy, words }}
                 />
                 <Guild
-                  {...{ s, send, now, mastery }}
+                  {...{ s, send, now, mastery, words }}
                   g={payload.guild}
                   manage
                 />

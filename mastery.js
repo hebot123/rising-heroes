@@ -18,7 +18,8 @@ export const skillKey = (kind, stage, tier) =>
   kind + "-" + stage + (kind === 0 && stage > 1 ? "-" + tier : "");
 export const dayOf = (s, now) =>
   DateTime.fromMillis(now, { zone: s.zone || "UTC" }).toISODate();
-const later = (day, days) => DateTime.fromISO(day).plus({ days }).toISODate();
+export const later = (day, days) =>
+  DateTime.fromISO(day).plus({ days }).toISODate();
 export const isMastered = (s, kind, stage, tier) =>
   tracked(kind, stage) && s.mastery?.[skillKey(kind, stage, tier)]?.step === 3;
 

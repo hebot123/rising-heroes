@@ -8,13 +8,26 @@ Each family has one hero and a separate wallet. My hero lets a child write a bio
 
 ### School homework
 
-In **Parents → Homework**, save one active list of up to 60 distinct words. Paste spelling words on separate lines or separate them with commas. Enter vocabulary as one pair per line, such as `habitat = the place where an animal lives`. Words without a definition still appear in both spelling activities. Editing preserves counts for unchanged entries. Saving a new list replaces the previous list and clears its practice history.
+In **Parents → Homework**, save one active list of up to 60 distinct words. Paste spelling words on separate lines or separate them with commas. Enter vocabulary as one pair per line, such as `habitat = the place where an animal lives`. Words without a definition still appear in both spelling activities. Editing preserves counts for unchanged entries. Saving a new list replaces the previous list and clears its practice counts. Word mastery is kept. An optional school test day shows a countdown in Word Quest.
 
 Open **Word Quest** from Base Camp or either game room. Rune scramble uses letter tiles, Owl post practices recall, and Clue keeper uses the supplied meanings. The first round each day earns three stars and counts toward the daily puzzle activity and Guardian Grove card. Lists and practice counts stay within the family.
 
 **Spelling Test** reads each spelling word aloud with the device’s English voice. When the spelling box is empty, it uses all vocabulary words. Tap Hear word, type an answer and check it. Use Hear again for a replay. The first attempt counts toward the test score. Parents can see the most recent completed test and missed words under Homework.
 
-Run `npm run build:pages` and `node tests/school.mjs` to check the homework flow. Include `school.js` in sync deployments.
+#### Word mastery
+
+Each school word tracks spelling, and meaning when it has one. Only first tries in the Spelling Test and Clue keeper count, because the other games show the word.
+
+- A word spelled correctly before the child has seen it in the app is **Mastered** right away. Practice games and **Check my words** then skip it.
+- Otherwise the first correct try is **Learned**. **Practiced** is a correct check at least 3 days later, and **Mastered** is another at least 3 weeks after that. Practice or a miss on the same day means the check has to wait until tomorrow.
+- Meanings are multiple choice. A correct first guess starts at Practiced and needs one later check.
+- A miss never lowers a word, but the word is not ready again until it is spelled correctly. Leaving a round after a miss keeps the miss.
+- Each newly mastered word earns 1 star, up to 5 a round, on top of the daily 3 stars.
+- **Comeback words** offers up to five unfinished words from earlier lists. It is optional.
+- **Guild Masters → report card** shows how many words are ready for the school test, each word’s status and words from earlier lists.
+- Editing a list to drop a few words also removes them from the report card. Replacing most of the words counts as a new week and keeps their records.
+
+Progress is saved in `words` on the family ledger. Run `npm run build:pages`, `node tests/school.mjs` and `node tests/words.mjs` to check the homework flow. Include `school.js`, `words.js` and `mastery.js` in sync deployments. The app hides word mastery until the service supports it.
 
 ### Base Camp
 

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { comebacks, skillName } from "./mastery.js";
 import { trails } from "./grade3.js";
+import { comebackWords } from "./words.js";
 import { lands } from "./puzzles.js";
 import { dateKey, finished } from "./ledger.js";
 import {
@@ -300,10 +301,20 @@ export function CampMap({ s, now, nav, send, busy, payday, open }) {
     </div>
   );
 }
-export function CampPage({ s, now, nav, page, send, busy, open, mastery }) {
+export function CampPage({
+  s,
+  now,
+  nav,
+  page,
+  send,
+  busy,
+  open,
+  mastery,
+  words,
+}) {
   const day = dateKey(s, now),
     c = campView(s, day);
-  const props = { s, c, day, nav, send, busy, open, mastery };
+  const props = { s, c, day, nav, send, busy, open, mastery, words };
   const Body = [Room, Board, Nest, Shop, Album][campPages.indexOf(page)];
   return (
     <div className="camp">
@@ -328,9 +339,13 @@ export function CampPage({ s, now, nav, page, send, busy, open, mastery }) {
   );
 }
 // Optional. Only skills still being learned appear, and skipping costs nothing.
-function ComebackTrail({ s, day, send, open, busy }) {
+function ComebackTrail({ s, day, send, open, busy, nav, words }) {
   const due = comebacks(s, day);
-  if (!due.length) return null;
+  const spelling =
+    words && s.school
+      ? ["spell", "mean"].flatMap((kind) => comebackWords(s, kind, day)).length
+      : 0;
+  if (!due.length && !spelling) return null;
   return (
     <section className="camp-list">
       <h2>Comeback Trail</h2>
@@ -355,10 +370,19 @@ function ComebackTrail({ s, day, send, open, busy }) {
           </button>
         </div>
       ))}
+      {spelling > 0 && (
+        <div>
+          <b>
+            School words from earlier lists
+            <small>Word Quest · {spelling} to check</small>
+          </b>
+          <button onClick={() => nav("Word Quest")}>Go</button>
+        </div>
+      )}
     </section>
   );
 }
-function Board({ s, c, day, nav, send, busy, open, mastery }) {
+function Board({ s, c, day, nav, send, busy, open, mastery, words }) {
   const { done, bonus } = c.today;
   return (
     <>
@@ -413,7 +437,9 @@ function Board({ s, c, day, nav, send, busy, open, mastery }) {
           </div>
         ))}
       </section>
-      {mastery && <ComebackTrail {...{ s, day, send, open, busy }} />}
+      {mastery && (
+        <ComebackTrail {...{ s, day, send, open, busy, nav, words }} />
+      )}
       <div className="camp-head">
         <b>
           {Math.min(3, done.length)}/3 adventures ·{" "}

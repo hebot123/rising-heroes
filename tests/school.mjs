@@ -147,7 +147,7 @@ try {
     await click("Check answer");
     await click(i === 2 ? "Submit" : "Next");
   }
-  await btn(/Practice tricky words · Spelling Test/).waitFor();
+  await btn(/Check my words · 1/).waitFor();
   assert.equal((await town()).school.lastTest.first, 2);
   await p.reload();
   await click("Thinking Wilds");

@@ -1002,7 +1002,7 @@ export function FriendPrivacy() {
     </div>
   );
 }
-export function Guild({ s, g, send, now, mastery, manage = false }) {
+export function Guild({ s, g, send, now, mastery, words, manage = false }) {
   const run = (type, data = {}, msg) => send({ type, ...data }, null, msg);
   return (
     <>
@@ -1068,7 +1068,7 @@ export function Guild({ s, g, send, now, mastery, manage = false }) {
           )}
         </section>
       )}
-      {manage && mastery && <ReportCard s={s} now={now} />}
+      {manage && mastery && <ReportCard {...{ s, now, words }} />}
       {manage && <WildReport s={s} />}
       {!g ? (
         <section>
