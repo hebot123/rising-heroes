@@ -1,0 +1,110 @@
+import { chromium } from "playwright";
+import express from "express";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+const app = express();
+app.use("/rising-heroes", express.static("pages-dist"));
+const server = app.listen(0, "127.0.0.1");
+await once(server, "listening");
+const url =
+  process.env.PAGES_URL ||
+  "http://127.0.0.1:" + server.address().port + "/rising-heroes/";
+let browser;
+try {
+  browser = await chromium.launch({ channel: process.env.BROWSER || "chrome" });
+  const p = await browser.newPage({
+    viewport: { width: 820, height: 1050 },
+    hasTouch: true,
+  });
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  p.setDefaultTimeout(6000);
+  await p.goto(url);
+  const button = (name) =>
+    p.getByRole("button", { name, exact: typeof name === "string" });
+  const click = (name) => button(name).first().tap();
+  const see = (text) => p.getByText(text).first().waitFor();
+  const home = () => click("Base Camp");
+  const screen = async (name) => {
+    await p.waitForLoadState("networkidle");
+    for (const width of [820, 375, 1180]) {
+      await p.setViewportSize({ width, height: 1050 });
+      assert.ok(
+        await p.evaluate(() => document.body.scrollWidth <= innerWidth),
+        name + " overflow at " + width,
+      );
+      if (process.env.MAP_SCREEN && width !== 1180)
+        await p.screenshot({ path: "work/" + name + width + ".png" });
+    }
+    await p.setViewportSize({ width: 820, height: 1050 });
+  };
+  await see("Starlands");
+  await screen("village");
+  await click(/Free card/);
+  await click("Open daily card");
+  await see("1 of 16");
+  await screen("album");
+  await home();
+  await click("Find the sparkle");
+  await see("20 Adventure Coins");
+  await click(/^Shop/);
+  await screen("shop");
+  await click(/Buy Bloom lamp/);
+  await see("10 Adventure Coins");
+  await click("Visit treehouse");
+  await click("Place Bloom lamp");
+  await see("15 Adventure Coins");
+  await click("Bloom lamp");
+  await p.locator(".evening").waitFor();
+  await click("Day");
+  const teddy = button("Teddy");
+  const pos = await teddy.boundingBox(),
+    x = pos.x + pos.width / 2,
+    y = pos.y + pos.height / 2;
+  await p.mouse.move(x, y);
+  await p.mouse.down();
+  await p.mouse.move(x + 95, y - 33, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForFunction(
+    (x) =>
+      document.querySelector('[aria-label="Teddy"]').getBoundingClientRect().x >
+      x + 60,
+    pos.x,
+  );
+  await screen("treehouse");
+  await home();
+  await click(/^Board/);
+  await screen("board");
+  await click("I did it");
+  await see("Bonus ready");
+  await click("Card album");
+  await click("Open bonus card");
+  await see("Both cards opened");
+  await home();
+  await click(/^Egg/);
+  await click("Hatch my egg");
+  await p.getByLabel("Buddy name").fill("Pebbles");
+  await click("Save name");
+  await see("Pebbles");
+  await p.reload();
+  await click(/^Treehouse/);
+  await click("Pebbles");
+  await see("Put away Pebbles");
+  assert.ok((await teddy.boundingBox()).x > pos.x + 60);
+  await home();
+  await click(/Guardian Grove/);
+  await screen("grove");
+  await home();
+  await click(/Thinking Wilds/);
+  await screen("wild");
+  assert.deepEqual(errors, []);
+  console.log(
+    "Camp cards, shop, tap, drag, daily bonus, hatch, persistence and responsive layouts passed.",
+  );
+} finally {
+  await browser?.close();
+  server.close();
+}

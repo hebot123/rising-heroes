@@ -1,0 +1,413 @@
+/* Soft woodland colors. Keep controls separate from the illustration filters. */
+.camp {
+  color: #303f3e;
+  --muted: #59645f;
+  --moss: #32594f;
+  --sage: #e1eae2;
+  --paper: #faf6ec;
+}
+.camp button {
+  color: #294e47;
+  background: var(--sage);
+}
+.camp button.camp-cta {
+  background: var(--moss);
+  color: #fff9eb;
+  box-shadow: 0 3px #213b36;
+}
+.camp button:focus-visible {
+  outline: 3px solid #9676c4;
+  outline-offset: 2px;
+}
+.camp-head,
+.camp-tools,
+.camp-list > div,
+.camp-coins,
+.odds {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.camp-head,
+.camp-list > div {
+  justify-content: space-between;
+}
+.camp-head,
+.camp-tools,
+.odds {
+  margin: 16px 0;
+}
+.camp-head .camp-tools {
+  margin: 0;
+}
+.camp-coins {
+  gap: 6px;
+  font-size: 16px;
+  color: #6a4a23;
+  background: #eee1c6;
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+.village,
+.room-scene {
+  position: relative;
+  isolation: isolate;
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 4px #324e45;
+  background: #3a4842;
+}
+.village {
+  aspect-ratio: 2.5;
+}
+.village:before,
+.room-scene:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: center/cover no-repeat url("/camp.webp");
+  filter: saturate(0.51) brightness(0.82) contrast(0.93);
+}
+.camp-locations button,
+.camp .firefly {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 7px 14px;
+  background: var(--paper);
+  box-shadow:
+    0 3px #493729,
+    0 5px 12px #1c221e66;
+  line-height: 1.08;
+}
+.camp-locations button {
+  top: 77%;
+  width: 19%;
+  max-width: 165px;
+  flex-direction: column;
+  gap: 3px;
+  border: 2px solid #e0c7a1;
+}
+.camp-locations b,
+.camp-product h3 {
+  font: 550 clamp(18px, 2.2vw, 24px)/1.1 var(--font);
+}
+.camp-locations span {
+  color: #635448;
+  font-size: 14px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.camp .firefly {
+  padding: 0;
+  width: 46px;
+  border-radius: 50%;
+  background: #f4e4b9;
+  color: #7e4d24;
+  box-shadow: 0 0 12px 4px #ffebbc85;
+}
+.camp-list > div {
+  padding: 14px 0;
+  flex-wrap: nowrap;
+}
+.camp-list > div + div {
+  border-top: 1px solid #dfded7;
+}
+.camp-list > div > :last-child {
+  flex: none;
+  white-space: nowrap;
+}
+.camp-feature,
+.camp-product,
+.camp .collector {
+  border: 1px solid #dbd8cb;
+  background: var(--paper);
+  color: #383d39;
+  border-radius: 24px;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.camp-feature {
+  gap: 5%;
+  padding: 4%;
+  background: #e0e7dd;
+  margin: 24px 0;
+}
+.camp-feature > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.camp-feature > .prop,
+.camp-feature > .collector {
+  width: 32%;
+  max-width: 280px;
+  flex: none;
+}
+.camp-feature input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid #abbcb2;
+}
+.camp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0;
+}
+.camp-product,
+.camp .collector,
+.basket button {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.camp-product h3 {
+  flex: 1;
+}
+.prop,
+.portrait,
+.unknown {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.prop,
+.portrait {
+  background: url("/sprite.webp") no-repeat;
+  background-size: 400% 400%;
+  filter: saturate(0.65) brightness(0.92) contrast(0.94);
+}
+.portrait {
+  background-image: url("/cards.webp");
+  border-radius: 14px;
+  filter: saturate(0.54) brightness(0.88) contrast(0.94);
+}
+.camp-product .prop {
+  width: 78%;
+}
+.camp .collector,
+.odds span {
+  background: var(--tint);
+  border: 2px solid var(--edge);
+  gap: 6px;
+  padding: 12px;
+  opacity: 1;
+}
+.odds span {
+  border-radius: 14px;
+  font-size: 16px;
+  padding: 6px 12px;
+}
+.r0 {
+  --tint: #ede7db;
+  --edge: #c9bda9;
+}
+.r6 {
+  --tint: #dae7dd;
+  --edge: #90ae99;
+}
+.r11 {
+  --tint: #dce4ef;
+  --edge: #94aac8;
+}
+.r14 {
+  --tint: #e7dced;
+  --edge: #b8a1c8;
+}
+.collector small {
+  margin: 0;
+  color: #515250;
+}
+.unknown {
+  display: grid;
+  place-items: center;
+  background: #49444012;
+  color: #686961;
+  border-radius: 14px;
+}
+.room-scene {
+  aspect-ratio: 16/9;
+  touch-action: pan-y;
+}
+.room-scene:before {
+  background-image: url("/room.webp");
+  filter: saturate(0.54) brightness(0.84) contrast(0.93);
+}
+.room-scene.evening:before {
+  filter: saturate(0.36) brightness(0.51);
+}
+.evening {
+  background: #29375d;
+}
+.evening:before {
+  opacity: 0.64;
+}
+.evening .prop {
+  filter: saturate(0.6) brightness(0.76);
+}
+.camp button.room-object {
+  position: absolute;
+  translate: -50% -50%;
+  background: none;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transform: none;
+}
+.room-object[aria-pressed="true"] {
+  outline: 2px dashed #fff3cd;
+  outline-offset: -2px;
+}
+.room-object:active {
+  cursor: grabbing;
+}
+.basket button {
+  width: 94px;
+  gap: 3px;
+  padding: 10px;
+  font-size: 15px;
+}
+.camp section .camp-head {
+  margin-top: 0;
+}
+.grove-map,
+.trail-banner,
+.wild-map,
+.wild-banner {
+  filter: saturate(0.63) brightness(0.91);
+}
+.paths button,
+.paths .wild-link {
+  filter: saturate(0.58);
+}
+@media (max-width: 760px) {
+  .camp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .camp .camp-product,
+  .camp .collector {
+    padding: 10px;
+  }
+  .camp-tools,
+  .camp-head {
+    gap: 8px;
+  }
+  .camp-feature {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .camp-feature > .prop,
+  .camp-feature > .collector {
+    width: 60%;
+    max-width: 190px;
+  }
+  .camp-feature > svg {
+    display: none;
+  }
+  .camp-coins,
+  .camp .camp-cta,
+  .camp-head button {
+    font-size: 14px;
+    padding: 8px;
+    gap: 4px;
+  }
+  .camp-coins svg,
+  .camp-head button svg {
+    width: 18px;
+  }
+  .village {
+    aspect-ratio: auto;
+    padding-top: 40%;
+    border-radius: 18px;
+  }
+  .village:before {
+    bottom: 63px;
+  }
+  .camp-locations {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr 1fr;
+    gap: 4px;
+    padding: 5px;
+  }
+  .camp-locations button {
+    position: static;
+    width: 100%;
+    translate: none;
+    max-width: none;
+    padding: 4px 1px;
+    border-radius: 10px;
+    min-width: 0;
+    min-height: 53px;
+    border: none;
+  }
+  .camp-locations b {
+    font-size: clamp(14px, 3.6vw, 18px);
+  }
+  .camp-locations span {
+    font-size: 12px;
+  }
+  .camp .firefly {
+    width: 44px;
+    min-height: 44px;
+  }
+  .camp-list > div {
+    font-size: 15px;
+  }
+  .camp-list button {
+    padding: 8px;
+  }
+  .basket button {
+    width: 76px;
+  }
+  .camp-product h3 {
+    font-size: 17px;
+  }
+  .room-scene {
+    border-radius: 14px;
+  }
+  .camp button.room-object:after {
+    content: "";
+    position: absolute;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.camp + .paths {
+  margin-top: 18px;
+}
+@media (min-width: 761px) {
+  .camp-locations button:before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    width: 100%;
+    height: clamp(94px, 15vw, 190px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .room-object[aria-pressed="true"] .prop {
+    animation: camp-bounce 0.42s ease-out;
+  }
+  @keyframes camp-bounce {
+    45% {
+      transform: translateY(-8%) rotate(-5deg);
+    }
+    75% {
+      transform: rotate(3deg);
+    }
+  }
+}

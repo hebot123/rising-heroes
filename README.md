@@ -6,6 +6,14 @@
 
 Each family has one hero and a separate wallet. My hero lets a child write a bio, choose a companion and display earned badges. Guild Masters sets the difficulty. Solo boss battles need 18 of 20 correct, or 11 of 12 for a single times table. The last boss unlocks after the other seven at the same difficulty. Bosses award stars, badges and gear only.
 
+### Base Camp
+
+Tap the board for five daily adventures. Each one pays 5 Adventure Coins once per day in your family’s time zone. Three in one day unlock a bonus card. Three across any number of days hatch a treehouse buddy. You can name your buddy, tap toys to play and drag furniture into place. Select an item from the basket if another toy covers it.
+
+Everyone starts with 15 Adventure Coins and three decorations. Finishing a quest pays 2 coins and a verified mission pays 5, in addition to any board reward. Coins buy decorations only. Your real dollar balance, taxes and bank deposits are separate. The room, coins, buddy and cards stay private to the family.
+
+The album has 16 cards. Open one free card daily, plus the optional bonus. Each draw has a 55% chance of Common, 30% Uncommon, 12% Rare and 3% Ultra Rare. Each card within a rarity is equally likely. Duplicates give 5 coins. There are no paid draws or streak requirements.
+
 ### Guardian Grove · Grade 3
 
 From Base Camp, choose Guardian Grove. Daily puzzle rotates through seven skills and awards two stars once per day. Game room offers seven solo games, each with three rounds and a first-win badge worth three stars. These rewards are separate from Thinking Wilds and do not affect the wallet.

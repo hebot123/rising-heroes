@@ -18,7 +18,6 @@ import {
   LockKeyhole,
   UsersRound,
   ChevronRight,
-  CalendarDays,
   Plus,
   Star,
   Check,
@@ -42,6 +41,8 @@ import {
 import "@fontsource-variable/nunito";
 import "@fontsource-variable/fredoka";
 import "./style.css";
+import "./camp.css";
+import { CampMap, CampPage, campPages } from "./Camp.jsx";
 import Art from "./Art";
 import {
   finished,
@@ -463,7 +464,11 @@ function App() {
             {Object.entries(pages).map(([p, Icon]) => (
               <button
                 key={p}
-                className={p === page ? "active" : ""}
+                className={
+                  p === page || (p === "Today" && campPages.includes(page))
+                    ? "active"
+                    : ""
+                }
                 onClick={() => nav(p)}
               >
                 <Icon />
@@ -502,32 +507,29 @@ function App() {
       </header>
       <main className="wrap">
         {!modal && warning}
-        {[
-          "Hero",
-          "Arena",
-          "Battle",
-          "Results",
-          "Guild",
-          "Wilds",
-          "WildPlay",
-          "GrovePlay",
-          "GroveGames",
-        ].includes(page) ? (
+        {campPages.includes(page) ? (
+          <CampPage key={page} {...{ page, s, nav, send, busy, now }} />
+        ) : [
+            "Hero",
+            "Arena",
+            "Battle",
+            "Results",
+            "Guild",
+            "Wilds",
+            "WildPlay",
+            "GrovePlay",
+            "GroveGames",
+          ].includes(page) ? (
           <Starlands
             {...{ page, s, nav, send, open, busy, now }}
             g={payload.guild}
           />
         ) : page === "Today" ? (
           <>
-            <div className="hero">
-              <div>
-                <div className="date">Welcome to the</div>
-                <h1>Starlands</h1>
-                <div className="pay">
-                  <CalendarDays size={19} /> Payday on {pay.toFormat("cccc")}
-                </div>
-              </div>
-            </div>
+            <CampMap
+              {...{ s, nav, send, busy, now }}
+              payday={pay.toFormat("cccc")}
+            />
             <Paths s={s} nav={nav} />
             <Adventure s={s} open={open} />
             {moneyCards}
@@ -551,7 +553,7 @@ function App() {
                 </button>
               ))}
             <div className="columns">
-              <section className="tasks">
+              <section id="quests" className="tasks">
                 <div className="line">
                   <h2>
                     <ClipboardCheck /> Today’s quests
@@ -578,9 +580,14 @@ function App() {
                         send(
                           { type: "done", target: t.id },
                           null,
-                          progress + 1 === s.tasks.length
-                            ? "All quests done! +1 star"
-                            : "Nice work, hero! +1 star",
+                          (progress + 1 === s.tasks.length
+                            ? "All quests done!"
+                            : "Nice work, hero!") +
+                            " +1 star · " +
+                            (s.camp?.today?.day === date.toISODate() &&
+                            s.camp.today.done.includes("quest")
+                              ? "+2 coins"
+                              : "+7 coins with board bonus"),
                         )
                       }
                     >

@@ -1,3 +1,4 @@
+import { campAction, discover } from "./camp.js";
 import { expedition } from "./wild.js";
 import { DateTime } from "luxon";
 import { battle, traits, xp, kit, tiers } from "./heroes.js";
@@ -185,6 +186,11 @@ export function act(s, a, now, parent = false) {
     case "wildStart":
     case "wildAnswer":
       expedition(s, a, dateKey(s, now));
+      if (type === "groveAnswer" || type === "wildAnswer") {
+        const game = type === "groveAnswer" ? s.groveArcade : s.wild;
+        if (!game.round || game.round.step > a.step)
+          discover(s, dateKey(s, now), "puzzle");
+      }
       break;
     case "difficulty":
       requireThat(Number.isInteger(a.tier) && tiers[a.tier]);
@@ -200,6 +206,8 @@ export function act(s, a, now, parent = false) {
     case "checkFight":
     case "finishFight":
       battle(s, a, now);
+      if (type === "finishFight" && s.result.won)
+        discover(s, dateKey(s, now), "puzzle");
       break;
     case "equip": {
       const { items, companions } = kit(s, stars(s));
@@ -231,6 +239,8 @@ export function act(s, a, now, parent = false) {
       const t = find(s.tasks);
       requireThat(!finished(s, t, now), "Already complete!");
       t.last = period(s, t, now);
+      discover(s, dateKey(s, now), "quest");
+      s.camp.coins += 2;
       xp(s, t.kind === "Study" ? traits[0] : traits[1]);
       s.questStars = (s.questStars || 0) + 1;
       if (s.tasks.every((t) => finished(s, t, now))) badge(s, "day");
@@ -289,6 +299,8 @@ export function act(s, a, now, parent = false) {
       if (type === "approve") {
         xp(s, j.attr, missionStars(j));
         j.status = "paid";
+        discover(s, dateKey(s, now), "quest");
+        s.camp.coins += 5;
         post(s, "job-" + j.id, j.name, j.cents, now);
         badge(s, "job");
         notice(
@@ -403,7 +415,7 @@ export function act(s, a, now, parent = false) {
       find(s.notices).read = true;
       break;
     default:
-      throw Error("Unknown action.");
+      campAction(s, a, dateKey(s, now));
   }
 }
 export function comparison(b, now) {
