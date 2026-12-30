@@ -19,6 +19,8 @@ import { lands } from "./puzzles.js";
 import { dateKey, finished } from "./ledger.js";
 import {
   campView,
+  lives,
+  lifeCost,
   companions,
   snacks,
   stages,
@@ -327,7 +329,8 @@ function Board({ c, day, nav, send, busy }) {
   return (
     <>
       <p>
-        Pick any three for a bonus card. Each adventure earns 5 coins
+        Pick any three for a bonus card and a lifeline. You have {lives(c)}{" "}
+        lifelines. Each adventure earns 5 coins
         {c.foundIn && !c.pet && c.warmth < 3 ? " and warms your egg" : ""}.
       </p>
       <section className="camp-list">
@@ -845,9 +848,69 @@ function Nest({ c, nav, send, busy, open }) {
     </>
   );
 }
+export function Lifeline({ c, send, busy, region, target, step, saved }) {
+  const buy = !region,
+    count = lives(c),
+    price = buy || !count ? lifeCost : 0;
+  if (saved)
+    return (
+      <p role="status">
+        <Heart size={18} fill="currentColor" /> One more try! Another miss will
+        need a new lifeline.
+      </p>
+    );
+  return (
+    <div
+      style={{
+        padding: "12px",
+        marginBlock: 12,
+        borderRadius: 18,
+        background: "#f2edff",
+        color: "#483579",
+        textAlign: "center",
+      }}
+    >
+      <strong>
+        <Heart size={18} fill="currentColor" /> Lifelines · {count}
+      </strong>
+      <p style={{ marginBlock: 8 }}>
+        {buy
+          ? "Retry one missed boss question without starting over."
+          : "Restart this boss for free or use a lifeline for one more try."}{" "}
+        Earn one with three adventures today.
+      </p>
+      <button
+        type="button"
+        disabled={busy || price > (c?.coins ?? 15)}
+        onClick={() =>
+          send(
+            {
+              type: "campLife",
+              mode: buy ? "buy" : "use",
+              region,
+              target,
+              step,
+              price,
+            },
+            null,
+            buy ? "Lifeline added!" : "One more try!",
+          )
+        }
+      >
+        {buy
+          ? "Buy a lifeline"
+          : price
+            ? "Buy & use a lifeline"
+            : "Use a lifeline"}
+        {price ? " · " + price + " Adventure Coins" : ""}
+      </button>
+    </div>
+  );
+}
 function Shop({ c, nav, busy, send }) {
   return (
     <>
+      <Lifeline {...{ c, busy, send }} />
       <p>
         Bigger items cost more Adventure Coins. Tap your coin balance to find
         ways to earn more. Your wallet stays the same.

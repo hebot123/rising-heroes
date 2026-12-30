@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act, create, DAY, dateKey } from "../ledger.js";
-import { campView, draw, rarity, stageOf } from "../camp.js";
+import { discover, lives, campView, draw, rarity, stageOf } from "../camp.js";
 const now = Date.parse("2026-12-10T04:30:00Z");
 const town = () =>
   create({ zone: "America/New_York", opening: 2350, first: "2026-12-15" }, now);
@@ -239,5 +239,19 @@ test("A second floor costs 200 once, protects the wallet and moves unique items"
   assert.ok(s.camp.layout[2]);
   run(s, "campStore", { target: 9 });
   assert.deepEqual(s.camp.upstairs, {});
+  assert.equal(s.wallet, 2350);
+});
+test("Three distinct adventures earn one daily lifeline and extra lives cost coins only", () => {
+  const s = town();
+  assert.equal(lives(s.camp), 2);
+  for (const key of ["room", "room", "find", "puzzle", "more"])
+    discover(s, "today", key);
+  assert.equal(lives(s.camp), 3);
+  s.camp.coins = 10;
+  const buy = () => run(s, "campLife", { mode: "buy", price: 10 });
+  buy();
+  assert.equal(lives(s.camp), 4);
+  assert.equal(s.camp.coins, 0);
+  assert.throws(buy);
   assert.equal(s.wallet, 2350);
 });

@@ -1,3 +1,4 @@
+import { pausedFight } from "./camp.js";
 export const traits = [
   "Knowledge",
   "Responsibility",
@@ -122,7 +123,7 @@ export const cleared = (s, kind, tier = s.tier || 0) =>
   s.badges.includes(bosses[kind][3] + " · " + tiers[tier]);
 export const progress = (s, kind, tier = s.tier || 0) =>
   cleared(s, kind, tier) ? 5 : s.grove3?.[tier + "-" + kind] || 0;
-export const passMark = (f) => (f.stage ? 4 : f.team ? 8 : f.table ? 11 : 18);
+export const passMark = (f) => (f.stage ? 4 : f.team ? 10 : f.table ? 11 : 20);
 export function canFight(s, kind, tier) {
   return (
     kind !== 7 ||
@@ -179,6 +180,7 @@ export function battle(s, a, now) {
   check(f && a.target === f.id, "Start a fresh battle.");
   if (a.type === "checkFight") {
     const { index, value } = a;
+    check(!pausedFight(f), "Restart the boss or use a lifeline.");
     const last = f.feedback;
     const card = f.cards[index];
     check(Number.isInteger(index) && card && typeof value === "string");
@@ -201,6 +203,11 @@ export function battle(s, a, now) {
     f.first = [...previous];
     if (index === previous.length) f.first.push(value);
     const correct = value === card.a;
+    const saved = last?.index === index && last.saved;
+    if (saved && correct) {
+      f.first[index] = value;
+      f.saves = (f.saves || 0) + 1;
+    }
     const tries = (last?.index === index ? last.tries : 0) + 1;
     f.feedback = {
       index,
@@ -257,11 +264,13 @@ export function battle(s, a, now) {
       )
         award(s, title, 0, traits[0]);
     }
-    if (!f.table && score === 20) award(s, "Diamond Dragon", 0, traits[0]);
+    if (!f.table && !f.saves && score === 20)
+      award(s, "Diamond Dragon", 0, traits[0]);
   }
   s.review = misses;
   s.result = {
     firstTry: !!f.first,
+    saves: f.saves || 0,
     kind: f.kind,
     stage: f.stage || 0,
     tier: f.tier,

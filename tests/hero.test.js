@@ -1,3 +1,4 @@
+import { campAction } from "../camp.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { battle, canFight, progress, deck } from "../heroes.js";
@@ -39,7 +40,9 @@ test("Every tier has eight battles, a gated finale and one-time solo rewards", (
       }
       play(s, i, 0, 3);
       assert.equal(s.result.won, false);
-      play(s, i, 0, 2);
+      play(s, i, 0, 1);
+      assert.equal(s.result.won, false);
+      play(s, i);
       assert.ok(s.result.earned);
       play(s, i);
       assert.equal(s.result.earned, 0);
@@ -116,7 +119,6 @@ test("Checking pauses a Guardian challenge until Submit and scores first tries",
   for (const data of [
     { kind: 3, stage: 1 },
     { kind: 1, table: 7 },
-    { kind: 1, team: "team" },
   ]) {
     const s = hero();
     battle(s, { type: "startFight", ...data, id: "round" }, 0);
@@ -188,4 +190,35 @@ test("Fraction choices have no fixed position by size", () => {
       }
     assert.ok(Math.max(...ranks) / 2000 < 0.6, ranks.join());
   }
+});
+test("Team bosses pause after each miss, with one retry per lifeline", () => {
+  const s = hero();
+  battle(s, { type: "startFight", kind: 1, team: "team", id: "boss" }, 0);
+  const answer = (value) =>
+    battle(s, { type: "checkFight", target: "boss", index: 0, value }, 1);
+  const save = () =>
+    campAction(
+      s,
+      {
+        type: "campLife",
+        mode: "use",
+        region: "fight",
+        target: "boss",
+        step: 0,
+        price: 10,
+      },
+      "today",
+    );
+  assert.throws(save);
+  for (let i = 0; i < 3; i++) {
+    answer("999");
+    assert.throws(() => answer("999"), /lifeline/);
+    save();
+    assert.throws(save);
+  }
+  assert.equal(s.camp.coins, 5);
+  assert.equal(s.camp.lifelines, 0);
+  answer(s.fight.cards[0].a);
+  assert.equal(s.fight.first[0], s.fight.cards[0].a);
+  assert.equal(s.wallet, 123);
 });

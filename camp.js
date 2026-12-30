@@ -105,6 +105,13 @@ export function draw(roll, pick, region = 0) {
   const tier = tiers.find((t) => roll * 100 < (ceiling += t.odds));
   return sets[region].start + tier.start + Math.floor(pick * tier.count);
 }
+export const groveBoss = (f) => !f.stage && !f.table;
+export const wildBoss = (r) => r.level === 5 && !r.daily && r.game == null;
+export const pausedFight = (f) =>
+  groveBoss(f) && !!f.feedback && !f.feedback.correct && !f.feedback.saved;
+export const pausedPuzzle = (r) => wildBoss(r) && r.misses > 0 && !r.saved;
+export const lifeCost = 10;
+export const lives = (c) => c?.lifelines ?? 2;
 export function campView(s, day) {
   const camp = s.camp ?? {
     coins: 15,
@@ -126,6 +133,7 @@ export function discover(s, day, key) {
   const c = (s.camp = campView(s, day));
   if (c.today.done.includes(key)) return;
   c.today.done.push(key);
+  if (c.today.done.length === 3) c.lifelines = lives(c) + 1;
   c.coins += 5;
   if (c.foundIn && !c.pet) c.warmth = Math.min(3, c.warmth + 1);
 }
@@ -154,6 +162,42 @@ export function campAction(s, a, day) {
   const c = (s.camp = campView(s, day));
   const { target } = a;
   switch (a.type) {
+    case "campLife": {
+      const buy = a.mode === "buy";
+      check(buy || a.mode === "use", "Choose a lifeline.");
+      let question;
+      if (!buy) {
+        const round =
+          a.region === "fight"
+            ? s.fight
+            : a.region === "wild"
+              ? s.wild?.round
+              : a.region === "grove"
+                ? s.groveArcade?.round
+                : null;
+        check(round && round.id === target, "Resume your challenge.");
+        question = a.region === "fight" ? round.feedback : round;
+        check(
+          (a.region === "fight" ? pausedFight(round) : pausedPuzzle(round)) &&
+            question &&
+            !question.saved &&
+            (a.region === "fight"
+              ? question.index === a.step && !question.correct
+              : question.step === a.step && question.misses > 0),
+          "Try the current question.",
+        );
+      }
+      if (buy || !lives(c)) {
+        check(
+          a.price === lifeCost && c.coins >= lifeCost,
+          "Check your Adventure Coins.",
+        );
+        c.coins -= lifeCost;
+        if (buy) c.lifelines = lives(c) + 1;
+      } else c.lifelines = lives(c) - 1;
+      if (question) question.saved = true;
+      break;
+    }
     case "campChest":
     case "campBonus":
     case "campRegion": {

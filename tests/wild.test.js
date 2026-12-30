@@ -192,3 +192,33 @@ test("The last ferry needs both seats and price, and saved rounds still work", (
   }
   assert.ok(exact / 3000 < 0.6 && cheapest / 3000 < 0.6);
 });
+test("Wilds boss requires a fresh lifeline for every mistake or a restart", () => {
+  const s = hero();
+  for (let level = 1; level <= 4; level++) finish(s, { land: 0, level });
+  const start = () => run(s, { type: "wildStart", land: 0, level: 5 });
+  start();
+  run(s, answer(s));
+  const good = answer(s),
+    bad = { ...good, values: [] };
+  const save = () =>
+    run(s, {
+      type: "campLife",
+      mode: "use",
+      target: good.target,
+      step: 1,
+      region: "wild",
+    });
+  run(s, bad);
+  assert.throws(() => run(s, good), /lifeline/);
+  save();
+  assert.throws(save);
+  run(s, bad);
+  assert.throws(() => run(s, good), /lifeline/);
+  save();
+  run(s, good);
+  assert.equal(s.wild.round.step, 2);
+  run(s, { ...answer(s), values: [] });
+  start();
+  assert.equal(s.wild.round.step, 0);
+  assert.equal(s.wild.levels[0], 4);
+});

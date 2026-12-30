@@ -1,3 +1,4 @@
+import { pausedPuzzle } from "./camp.js";
 import { lands, games, groveGames, puzzle, solves } from "./puzzles.js";
 import { xp, traits } from "./heroes.js";
 
@@ -73,8 +74,10 @@ export function expedition(s, a, day) {
   }
   const r = w.round;
   check(r && r.id === a.target && a.step === r.step);
+  check(!pausedPuzzle(r), "Restart the boss or use a lifeline.");
   const p = puzzle(r);
   if (!solves(p, a.values)) {
+    delete r.saved;
     r.misses++;
     r.tries++;
     return;
@@ -83,8 +86,10 @@ export function expedition(s, a, day) {
   stat.solved++;
   if (!r.misses) {
     stat.first++;
-    r.clean++;
   }
+  if (!r.misses || r.saved) r.clean++;
+  if (r.saved) r.saves = (r.saves || 0) + 1;
+  delete r.saved;
   stat.recent = [...stat.recent, r.misses === 0].slice(-10);
   if (!r.team && !r.daily)
     r.difficulty = Math.min(

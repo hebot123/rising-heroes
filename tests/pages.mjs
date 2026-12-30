@@ -157,6 +157,18 @@ try {
             .map(Number)
             .reduce((x, y) => x * y);
       assert.ok(answer <= 100);
+      if (boss && i === 1) {
+        await p.getByLabel("Answer", { exact: true }).fill("999");
+        await click(p, "Check answer");
+        await see(p, "Boss paused!");
+        assert.ok(
+          await p
+            .getByRole("button", { name: "Check answer", exact: true })
+            .isDisabled(),
+        );
+        await click(p, "Use a lifeline");
+        await see(p, "Another miss will need");
+      }
       await p.getByLabel("Answer", { exact: true }).fill(String(answer));
       await click(p, "Check answer");
       await see(p, "Correct!");

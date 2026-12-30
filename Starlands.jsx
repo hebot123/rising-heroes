@@ -1,4 +1,5 @@
-import { RegionCard, EggFind } from "./Camp.jsx";
+import { pausedFight, groveBoss, lives } from "./camp.js";
+import { RegionCard, EggFind, Lifeline } from "./Camp.jsx";
 import { petName } from "./camp.js";
 import { MathScene } from "./MathScene";
 import React, { useState, useEffect } from "react";
@@ -266,16 +267,17 @@ function explain(card, why) {
   const [, rows, each] = match;
   return rows + " groups of " + each + " make " + rows * each + ".";
 }
-function GroveAnswer({ f, index, previous, send, busy, advance }) {
+function GroveAnswer({ camp, f, index, previous, send, busy, advance }) {
   const card = f.cards[index];
   const feedback = f.feedback?.index === index ? f.feedback : null;
   const solved = feedback?.correct;
+  const paused = pausedFight(f);
   const [draft, change] = useState(null);
   const value = solved ? feedback.value : (draft ?? "");
   const last = index === f.cards.length - 1;
   const check = (e) => {
     e.preventDefault();
-    if (!value || busy || solved) return;
+    if (!value || busy || solved || paused) return;
     send({
       type: "checkFight",
       target: f.id,
@@ -340,7 +342,7 @@ function GroveAnswer({ f, index, previous, send, busy, advance }) {
                 ))}
                 <button
                   type="button"
-                  disabled={!value || busy}
+                  disabled={!value || busy || paused}
                   onClick={() => change("")}
                 >
                   Clear
@@ -351,7 +353,13 @@ function GroveAnswer({ f, index, previous, send, busy, advance }) {
         )}
         {!!feedback && !solved && (
           <div className="grove-retry" role="status">
-            <strong>Try again!</strong>{" "}
+            <strong>
+              {paused
+                ? "Boss paused!"
+                : feedback.saved
+                  ? "One more try!"
+                  : "Try again!"}
+            </strong>{" "}
             {feedback.help ? (
               <span>
                 {explain(card, feedback.why)} Try <b>{feedback.help}</b>.
@@ -361,8 +369,18 @@ function GroveAnswer({ f, index, previous, send, busy, advance }) {
             )}
           </div>
         )}
+        {feedback && !solved && groveBoss(f) && (
+          <Lifeline
+            c={camp}
+            {...{ send, busy }}
+            region="fight"
+            target={f.id}
+            step={index}
+            saved={feedback.saved}
+          />
+        )}
         {!solved && (
-          <button className="primary" disabled={!value || busy}>
+          <button className="primary" disabled={!value || busy || paused}>
             Check answer
           </button>
         )}
@@ -436,10 +454,10 @@ function Fight(props) {
         {f.stage
           ? "Stop " + f.stage + " · 4 correct to pass"
           : f.team
-            ? "Team battle · 8 correct to win"
+            ? "Team boss · 10 correct to win"
             : f.table
               ? "Table " + f.table + " · 11 correct to win"
-              : "18 correct to win"}{" "}
+              : "20 correct to win"}{" "}
         {f.timed && " · " + time + "s"}
       </p>
       <div className="track">
@@ -452,7 +470,10 @@ function Fight(props) {
       {q ? (
         <>
           <small>
-            Question {index + 1} of {f.cards.length} · First tries count
+            Question {index + 1} of {f.cards.length} ·{" "}
+            {groveBoss(f)
+              ? `Miss? Restart or use a lifeline (${lives(s.camp)} left)`
+              : "First tries count"}
           </small>
           {q.q.includes("\n\n") && (
             <p className="passage">{q.q.split("\n\n")[0]}</p>
@@ -460,6 +481,7 @@ function Fight(props) {
           <MathScene key={index} question={q.q} />
           <FractionPicture question={q.q} />
           <GroveAnswer
+            camp={s.camp}
             key={"answer-" + index}
             {...{ f, index, send, busy, advance }}
             previous={answers}
@@ -655,7 +677,7 @@ function Arena(props) {
                   <b>{title}</b>
                   <small>
                     {boss
-                      ? "Guardian · 18 of 20 correct"
+                      ? "Guardian · 20 of 20 correct"
                       : done
                         ? "Star earned"
                         : "5 questions"}
@@ -700,7 +722,7 @@ function Arena(props) {
             <br />
             Gold Dragon · 11–12
             <br />
-            Diamond Dragon · 20/20 against Multiplicus
+            Diamond Dragon · 20/20 against Multiplicus without lifelines
           </p>
         </section>
       )}
@@ -721,7 +743,12 @@ function Results(props) {
           : "Keep exploring!"}
       </h2>
       <p>
-        {r.score} / {r.count} correct{r.firstTry ? " on the first try" : ""}{" "}
+        {r.score} / {r.count} correct
+        {r.saves
+          ? " · " + r.saves + " protected"
+          : r.firstTry
+            ? " on the first try"
+            : ""}{" "}
         {r.seconds != null ? " · " + r.seconds + " seconds" : ""}
       </p>
       <small>{r.stage ? "Trail progress" : "Boss health"}</small>
@@ -1185,7 +1212,7 @@ export function Guild({ s, g, send, manage = false }) {
                             )
                           }
                         >
-                          Fight · 8 of 10
+                          Fight · 10 of 10
                         </button>
                       ))}
                     <button onClick={() => run("leaveTeam", { target })}>

@@ -1,4 +1,5 @@
-import { RegionCard, EggFind } from "./Camp.jsx";
+import { pausedPuzzle, wildBoss, lives } from "./camp.js";
+import { RegionCard, EggFind, Lifeline } from "./Camp.jsx";
 import React, { useState } from "react";
 import {
   ArrowLeft,
@@ -175,7 +176,12 @@ export function Wilds({
             Restart
           </button>
         </div>
-        <PuzzleBoard key={r.id + "-" + r.step} {...{ r, busy, send }} />
+        <PuzzleBoard
+          camp={s.camp}
+          region={grove ? "grove" : "wild"}
+          key={r.id + "-" + r.step}
+          {...{ r, busy, send }}
+        />
       </>
     );
   if (page === playPage && result && !r) {
@@ -193,8 +199,10 @@ export function Wilds({
               : "You did it!"}
         </h2>
         <p>
-          {titleOf(result)} · {result.count} solved · {result.clean} on the
-          first try
+          {titleOf(result)} · {result.count} solved · {result.clean}{" "}
+          {result.saves
+            ? "points · " + result.saves + " protected"
+            : "on the first try"}
         </p>
         {result.badge && <h3>🏅 {result.badge}</h3>}
         {result.badge === "Memory Keeper" && (
@@ -316,7 +324,7 @@ export function Wilds({
           <p>
             {final
               ? "Use all seven skills to win the Oracle crown."
-              : "Solve each puzzle to advance. Hints and retries are free."}
+              : "Solve each puzzle to advance. Retries are free until the boss."}
           </p>
           <div className="trail-stops">
             {(final ? [5] : [1, 2, 3, 4, 5]).map((n) => {
@@ -338,7 +346,8 @@ export function Wilds({
                       {done
                         ? "Cleared"
                         : n === 5
-                          ? (final ? "7" : "5") + " guardian puzzles"
+                          ? (final ? "7" : "5") +
+                            " guardian puzzles · Miss? Restart or use a lifeline"
                           : n === 1
                             ? "Guided · 3 puzzles"
                             : "3 puzzles"}
@@ -519,7 +528,7 @@ function PictureClue({ p }) {
   }
   return <div className="wild-art">{p.art}</div>;
 }
-function PuzzleBoard({ r, send, busy }) {
+function PuzzleBoard({ camp, region, r, send, busy }) {
   const p = puzzle(r),
     [correct, setCorrect] = useState(false),
     [values, set] = useState([]),
@@ -577,13 +586,18 @@ function PuzzleBoard({ r, send, busy }) {
       },
       r.grove ? "GrovePlay" : "WildPlay",
     );
+  const paused = pausedPuzzle(r);
   function checkAnswer() {
+    if (paused) return;
     // Leave the solved board in place until the player commits the answer.
     if (solves(p, values)) setCorrect(true);
     else submit();
   }
   return (
     <section className="wild-puzzle">
+      {wildBoss(r) && (
+        <small>Miss? Restart or use a lifeline ({lives(camp)} left)</small>
+      )}
       <div className="wild-meta">
         <span>{stageOf(r)}</span>
         <span>
@@ -799,8 +813,17 @@ function PuzzleBoard({ r, send, busy }) {
         <>
           {r.misses > 0 && (
             <p className="wild-feedback" role="status">
-              Try another way. {p.hint}
+              {paused ? "Boss paused!" : "Try another way."} {p.hint}
             </p>
+          )}
+          {r.misses > 0 && wildBoss(r) && (
+            <Lifeline
+              c={camp}
+              {...{ region, send, busy }}
+              target={r.id}
+              step={r.step}
+              saved={r.saved}
+            />
           )}
           {(hints > 0 || r.misses > 1) && (
             <p className="wild-hint">
@@ -835,7 +858,7 @@ function PuzzleBoard({ r, send, busy }) {
             </button>
             <button
               className="primary"
-              disabled={!ready || busy}
+              disabled={!ready || busy || paused}
               onClick={checkAnswer}
             >
               {p.x
