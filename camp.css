@@ -283,6 +283,16 @@ button.camp-coins {
     white-space: normal;
   }
 }
+.refund-guide {
+  margin: 14px 0 20px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #e5f7ef;
+  color: #235947;
+}
+.refund-guide p {
+  font-size: 15px;
+}
 .camp-product button.try-toy {
   display: block;
   padding: 0;

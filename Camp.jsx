@@ -34,6 +34,8 @@ import {
   rarity,
   tiers,
   furniture,
+  refundWeek,
+  refundOffer,
   sizes,
   floorCost,
 } from "./camp.js";
@@ -1011,7 +1013,8 @@ export function Lifeline({ c, send, busy, region, target, step, saved }) {
     </div>
   );
 }
-function Shop({ c, nav, busy, send }) {
+function Shop({ c, nav, busy, send, open, day }) {
+  const week = refundWeek(day);
   const [preview, tryToy] = useState({});
   return (
     <>
@@ -1030,6 +1033,18 @@ function Shop({ c, nav, busy, send }) {
         <button onClick={() => nav("Adventure board")}>Adventure board</button>
       </div>
       <p>Tap a picture to try it out. Use Buy to add it to your basket.</p>
+      <div className="refund-guide">
+        <strong>
+          {c.fullRefundWeek === week
+            ? "90% back until Monday"
+            : "One full refund available"}
+        </strong>
+        <p>
+          Your first return each week gives you all your coins back. After that,
+          you get 90% back, rounded to the nearest coin. A new week starts
+          Monday.
+        </p>
+      </div>
       {[
         ["Sophie’s designs", 33, 37],
         ["Woodland collection", 17, 33],
@@ -1040,6 +1055,7 @@ function Shop({ c, nav, busy, send }) {
           <div className="camp-grid">
             {furniture.slice(start, end).map(([name, price], index) => {
               const id = start + index;
+              const offer = refundOffer(c, id, week);
               return (
                 <div className="camp-product" key={id}>
                   <button
@@ -1052,7 +1068,20 @@ function Shop({ c, nav, busy, send }) {
                     <AnimatedToy id={id} action={preview} />
                   </button>
                   <h3>{name}</h3>
-                  {c.owned.includes(id) ? (
+                  {offer ? (
+                    <>
+                      <small>Owned</small>
+                      <button
+                        disabled={busy}
+                        aria-label={
+                          "Refund " + name + " for " + offer.coins + " coins"
+                        }
+                        onClick={() => open("Return this item?", offer)}
+                      >
+                        Refund · {offer.coins}
+                      </button>
+                    </>
+                  ) : c.owned.includes(id) ? (
                     <span>
                       <Check size={16} /> Owned
                     </span>

@@ -270,6 +270,21 @@ try {
   await p.reload();
   await click(/^Treehouse/);
   await button("Trail radio").waitFor();
+  await click("Camp shop");
+  await click("Refund Trail radio for 25 coins");
+  await click("Keep it");
+  await click("Refund Trail radio for 25 coins");
+  await click("Return for 25 coins");
+  await see("90% back until Monday");
+  await click("Buy Trail radio for 25 coins");
+  await p.reload();
+  await click(/^Shop/);
+  await click("Refund Trail radio for 23 coins");
+  await click("Return for 23 coins");
+  await button("Buy Trail radio for 25 coins").waitFor();
+  await click("Visit treehouse");
+  await button("Pine").waitFor();
+  assert.equal(await button("Trail radio").count(), 0);
   assert.deepEqual(errors, []);
   console.log(
     "Camp cards, shop, tap, drag, daily bonus, hatch, persistence and responsive layouts passed.",

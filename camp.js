@@ -1,3 +1,4 @@
+import { DateTime } from "luxon";
 // Width as a percentage of the room. IDs also index the illustration sheet.
 export const floorCost = 200;
 export const sizes = [
@@ -142,6 +143,28 @@ export const pausedFight = (f) =>
 export const pausedPuzzle = (r) => wildBoss(r) && r.misses > 0 && !r.saved;
 export const lifeCost = 10;
 export const lives = (c) => c?.lifelines ?? 2;
+// day is already the town's local calendar date. Use the same Monday as weekly quests.
+export const refundWeek = (day) =>
+  DateTime.fromISO(day, { zone: "utc" }).startOf("week").toISODate();
+export function refundOffer(c, target, week) {
+  if (
+    !Number.isInteger(target) ||
+    !c.owned.includes(target) ||
+    !furniture[target]?.[1]
+  )
+    return null;
+  const [name, price] = furniture[target];
+  // Older rooms saved ownership without a purchase receipt.
+  const paid = c.paid?.[target] ?? price;
+  const full = c.fullRefundWeek !== week;
+  return {
+    target,
+    name,
+    paid,
+    full,
+    coins: full ? paid : Math.round((paid * 9) / 10),
+  };
+}
 export function campView(s, day) {
   const camp = s.camp ?? {
     coins: 15,
@@ -361,6 +384,23 @@ export function campAction(s, a, day) {
       check(c.coins >= price, "You need more Adventure Coins.");
       c.coins -= price;
       c.owned.push(target);
+      (c.paid ??= {})[target] = price;
+      break;
+    }
+    case "campRefund": {
+      const week = refundWeek(day);
+      const offer = refundOffer(c, target, week);
+      check(offer, "Only furniture and toys you bought can be returned.");
+      check(
+        a.confirm === true && a.coins === offer.coins,
+        "The refund changed. Close this window and check the amount again.",
+      );
+      c.owned = c.owned.filter((id) => id !== target);
+      delete c.layout[target];
+      if (c.upstairs) delete c.upstairs[target];
+      if (c.paid) delete c.paid[target];
+      if (offer.full) c.fullRefundWeek = week;
+      c.coins += offer.coins;
       break;
     }
     case "campFloor":

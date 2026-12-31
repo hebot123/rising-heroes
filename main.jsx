@@ -1087,6 +1087,44 @@ function App() {
           {title === "Earn Adventure Coins" && (
             <EarnCoins {...{ s, now, nav }} />
           )}
+          {title === "Return this item?" && (
+            <>
+              <p>
+                You’ll give back <strong>{item.name}</strong> and get{" "}
+                <strong>{item.coins} Adventure Coins</strong>. The item will
+                leave your treehouse and basket.
+              </p>
+              <p>
+                {item.full
+                  ? "This uses your full refund for the week."
+                  : "That’s 90% of " +
+                    item.paid +
+                    " coins, rounded to the nearest coin. Wait until Monday for a full refund."}
+              </p>
+              <div className="actions">
+                <button className="primary" onClick={close}>
+                  Keep it
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    send(
+                      {
+                        type: "campRefund",
+                        target: item.target,
+                        coins: item.coins,
+                        confirm: true,
+                      },
+                      null,
+                      item.coins + " Adventure Coins returned!",
+                    )
+                  }
+                >
+                  Return for {item.coins} coins
+                </button>
+              </div>
+            </>
+          )}
           {title === "Release to the wild?" && (
             <>
               <p>

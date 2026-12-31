@@ -38,6 +38,43 @@ const town = () =>
 function run(s, type, fields = {}, time = now) {
   act(s, { id: "action", type, day: dateKey(s, time), ...fields }, time);
 }
+test("Refunds honor receipts, remove placed items and reset Monday in town time", () => {
+  const s = town();
+  const sunday = Date.parse("2026-12-14T04:59:59Z");
+  const c = (s.camp = {
+    ...campView(s, dateKey(s, sunday)),
+    coins: 200,
+    upstairs: {},
+    pet: 13,
+  });
+  c.owned.push(13, 6, 0);
+  c.layout[6] = [50, 52];
+  c.upstairs[0] = [25, 80];
+  const refund = (target, coins, time = sunday, confirm = true) =>
+    run(s, "campRefund", { target, coins, confirm }, time);
+  for (const id of [2, 3, 9, 12, 13, 14, 100])
+    assert.throws(() => refund(id, 0));
+  assert.throws(() => refund(6, 25, sunday, false));
+  assert.throws(() => refund(6, 1000));
+  refund(6, 25);
+  assert.equal(s.camp.layout[6], undefined);
+  assert.equal(s.camp.coins, 225);
+  assert.throws(() => refund(6, 25));
+  assert.throws(() => refund(0, 85));
+  refund(0, 77);
+  assert.equal(s.camp.upstairs[0], undefined);
+  assert.equal(s.camp.coins, 302);
+  run(s, "campBuy", { target: 6, price: 25 }, sunday);
+  assert.equal(s.camp.paid[6], 25);
+  refund(6, 23);
+  assert.equal(s.camp.coins, 300);
+  run(s, "campBuy", { target: 6, price: 25 }, sunday);
+  assert.throws(() => refund(6, 23, sunday + 1000));
+  refund(6, 25, sunday + 1000);
+  assert.equal(s.camp.coins, 300);
+  assert.equal(s.camp.paid[6], undefined);
+  assert.equal(s.wallet, 2350);
+});
 test("Every card is reachable and rarity boundaries match published odds", () => {
   const hist = {};
   for (let n = 0; n < 100; n++) {
