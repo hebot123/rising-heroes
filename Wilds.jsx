@@ -125,6 +125,7 @@ function restartData(r) {
     team: r.team,
   };
 }
+import SnowballPatrol from "./SnowballPatrol";
 export function Wilds({
   s,
   nav,
@@ -137,6 +138,7 @@ export function Wilds({
   grove = false,
 }) {
   const [view, set] = useState("map");
+  const [patrol, setPatrol] = useState(false);
   const playPage = grove ? "GrovePlay" : "WildPlay";
   const w = (grove ? s.groveArcade : s.wild) || {},
     r = w.round,
@@ -265,6 +267,14 @@ export function Wilds({
         </div>
         <SchoolLink s={s} nav={nav} />
         <div className="wild-games">
+          {grove && (
+            <button onClick={() => setPatrol(true)}>
+              <span>☃️</span>
+              <b>Snowball Patrol</b>
+              <small>Blast rolling snowballs with math</small>
+              <strong>Arcade · 3 waves</strong>
+            </button>
+          )}
           {(grove ? groveGames : games).map(([name, icon, desc], i) => (
             <button key={name} onClick={() => start({ game: i })}>
               <span>{icon}</span>
@@ -278,9 +288,10 @@ export function Wilds({
             </button>
           ))}
         </div>
+        {grove && patrol && <SnowballPatrol exit={() => setPatrol(false)} />}
         <p>
           {grove
-            ? "Earn 3 stars and a badge the first time you finish each game. All coins are pretend."
+            ? "Snowball Patrol tracks your best score on this device. The other games award 3 stars and a badge on your first win. All coins are pretend."
             : "Play with friends from Weekly Challenge. Market coins and supplies are pretend."}
         </p>
       </>
