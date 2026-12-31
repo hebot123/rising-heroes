@@ -104,6 +104,20 @@ export function RegionCard({ s, now, region, send, busy, summary = false }) {
   );
 }
 function Art({ id, card = false, stage = 3 }) {
+  if (!card && id >= 17)
+    return (
+      <span
+        className="prop woodland-art"
+        aria-hidden="true"
+        style={{
+          backgroundPosition:
+            (((id - 17) % 4) * 100) / 3 +
+            "% " +
+            (Math.floor((id - 17) / 4) * 100) / 3 +
+            "%",
+        }}
+      />
+    );
   if (!card && id >= 13)
     return (
       <span
@@ -987,6 +1001,7 @@ export function Lifeline({ c, send, busy, region, target, step, saved }) {
   );
 }
 function Shop({ c, nav, busy, send }) {
+  const [preview, tryToy] = useState({});
   return (
     <>
       <Lifeline {...{ c, busy, send }} />
@@ -1003,37 +1018,60 @@ function Shop({ c, nav, busy, send }) {
         )}
         <button onClick={() => nav("Adventure board")}>Adventure board</button>
       </div>
-      <div className="camp-grid">
-        {furniture.map(([name, price], id) => (
-          <div className="camp-product" key={id}>
-            <Art id={id} />
-            <h3>{name}</h3>
-            {c.owned.includes(id) ? (
-              <span>
-                <Check size={16} /> Owned
-              </span>
-            ) : (
-              <button
-                aria-label={"Buy " + name + " for " + price + " coins"}
-                disabled={busy || price > c.coins}
-                onClick={() =>
-                  send(
-                    { type: "campBuy", target: id, price },
-                    null,
-                    name + " is in your treehouse basket!",
-                  )
-                }
-              >
-                <Coins size={18} />
-                Buy · {price}
-              </button>
-            )}
-            {!c.owned.includes(id) && price > c.coins && (
-              <small>Save {price - c.coins} more</small>
-            )}
+      <p>Tap a picture to try it out. Use Buy to add it to your basket.</p>
+      {[
+        ["Woodland collection", 17],
+        ["Camp favorites", 0],
+      ].map(([title, start]) => (
+        <React.Fragment key={title}>
+          <h2>{title}</h2>
+          <div className="camp-grid">
+            {furniture
+              .map(
+                (item, id) =>
+                  item && (start === 17 ? id >= 17 : id < 17) && { item, id },
+              )
+              .filter(Boolean)
+              .map(({ item: [name, price], id }) => (
+                <div className="camp-product" key={id}>
+                  <button
+                    className="try-toy"
+                    aria-label={"Preview " + name}
+                    onClick={() =>
+                      tryToy({ id, count: (preview.count || 0) + 1 })
+                    }
+                  >
+                    <AnimatedToy id={id} action={preview} />
+                  </button>
+                  <h3>{name}</h3>
+                  {c.owned.includes(id) ? (
+                    <span>
+                      <Check size={16} /> Owned
+                    </span>
+                  ) : (
+                    <button
+                      aria-label={"Buy " + name + " for " + price + " coins"}
+                      disabled={busy || price > c.coins}
+                      onClick={() =>
+                        send(
+                          { type: "campBuy", target: id, price },
+                          null,
+                          name + " is in your treehouse basket!",
+                        )
+                      }
+                    >
+                      <Coins size={18} />
+                      Buy · {price}
+                    </button>
+                  )}
+                  {!c.owned.includes(id) && price > c.coins && (
+                    <small>Save {price - c.coins} more</small>
+                  )}
+                </div>
+              ))}
           </div>
-        ))}
-      </div>
+        </React.Fragment>
+      ))}
     </>
   );
 }
@@ -1051,7 +1089,99 @@ const reactions = [
   "Bear hug!",
   "♪ Do, mi, sol! ♫",
   "You spotted a shooting star!",
+  null,
+  null,
+  null,
+  null,
+  null,
+  "A cozy spot for sweet dreams.",
+  "Pop! A rainbow of gumballs!",
+  "The fireflies are out!",
+  "Three, two, one… lift off!",
+  "A tiny flower just opened!",
+  "You found a pirate’s stash!",
+  "Time for a dance party!",
+  "A berry bouncy seat!",
+  "Splash! The lilies are floating.",
+  "The moon is glowing.",
+  "Choo choo! Next stop, the grove!",
+  "A sweet treat!",
+  "Time for a little nap.",
+  "A splash of color!",
+  "A tiny snowstorm!",
+  "Hoot hoot! It’s playtime!",
 ];
+const effects = [
+  "z",
+  "✦",
+  "☕",
+  "★",
+  "🌱",
+  "✦",
+  "✦",
+  "○",
+  "🍓",
+  "♥",
+  "♪",
+  "★",
+  null,
+  null,
+  null,
+  null,
+  null,
+  "z",
+  "●",
+  "✦",
+  "✦",
+  "🌸",
+  "🪙",
+  "♫",
+  "🍓",
+  "○",
+  "★",
+  "☁",
+  "🐝",
+  "z",
+  "●",
+  "❄",
+  "♪",
+];
+function AnimatedToy({ id, action, stage, pet = false }) {
+  const active = id === action.id;
+  const joining = pet && [10, 23, 29, 17, 20, 27, 31].includes(action.id);
+  const moving = active || joining;
+  const nap = [17, 29].includes(action.id);
+  const motion = nap
+    ? "nap"
+    : pet
+      ? joining || action.count % 2 === 0
+        ? "dance"
+        : "hop"
+      : id === 20
+        ? "launch"
+        : id === 27
+          ? "ride"
+          : [10, 23, 31, 32].includes(id)
+            ? "dance"
+            : "hop";
+  const icon = pet ? (nap ? "z" : joining ? "♫" : "♥") : effects[id];
+  return (
+    <span
+      key={moving ? action.count : "idle"}
+      className="toy-stage"
+      data-motion={moving ? motion : undefined}
+    >
+      <Art id={id} stage={stage} />
+      {moving && (
+        <span className="toy-sparks" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <i key={i}>{icon}</i>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
 function openSpot(layout) {
   if (!Object.keys(layout).length) return [50, 72];
   // Leave space in the center for the egg to hatch.
@@ -1153,6 +1283,7 @@ function Room(props) {
   );
 }
 function Floor({ c, send, busy, nav, upstairs }) {
+  const [actionToy, reactTo] = useState({ count: 0 });
   const layout = upstairs ? c.upstairs : c.layout;
   const other = upstairs ? c.layout : c.upstairs;
   const action = (id) =>
@@ -1165,13 +1296,14 @@ function Floor({ c, send, busy, nav, upstairs }) {
   const label = (id) => (id === c.pet ? petName(c) : furniture[id][0]);
   const play = (id) => {
     pick(id);
-    if (id === 6 || id === 11) setNight((n) => !n);
+    reactTo((a) => ({ id, count: a.count + 1 }));
+    if ([6, 11, 19, 26].includes(id)) setNight((n) => !n);
     say(
       id === c.pet
         ? petName(c) +
-            [" wants a cuddle!", " did a little dance!", " found a cookie!"][
-              Math.floor(Math.random() * 3)
-            ]
+            (actionToy.count % 2 === 0
+              ? " wants a cuddle!"
+              : " did a little dance!")
         : reactions[id],
     );
   };
@@ -1294,7 +1426,12 @@ function Floor({ c, send, busy, nav, upstairs }) {
                 }
               }}
             >
-              <Art id={id} stage={stageOf(c)} />
+              <AnimatedToy
+                id={id}
+                stage={stageOf(c)}
+                action={actionToy}
+                pet={id === c.pet}
+              />
             </button>
           );
         })}

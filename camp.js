@@ -1,7 +1,8 @@
 // Width as a percentage of the room. IDs also index the illustration sheet.
 export const floorCost = 200;
 export const sizes = [
-  26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19,
+  26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19, 30, 13,
+  11, 17, 12, 18, 14, 23, 24, 15, 18, 10, 22, 21, 14, 16,
 ];
 const starters = [2, 3, 9];
 // Price by the square footprint, rounded to a five-coin board reward.
@@ -18,10 +19,35 @@ export const furniture = [
   "Teddy",
   "Tiny piano",
   "Telescope",
-].map((name, id) => [
-  name,
-  starters.includes(id) ? 0 : 5 * Math.round(sizes[id] ** 2 / 40),
-]);
+  // The egg and four pets already occupy IDs 12–16 in saved rooms.
+  null,
+  null,
+  null,
+  null,
+  null,
+  "Acorn bed",
+  "Gumball machine",
+  "Firefly jar",
+  "Star rocket",
+  "Cactus pal",
+  "Treasure chest",
+  "Trail radio",
+  "Strawberry chair",
+  "Lily fountain",
+  "Moon light",
+  "Pinecone express",
+  "Honey pot",
+  "Starlight pet bed",
+  "Forest easel",
+  "Snow globe",
+  "Owl clock",
+].map(
+  (name, id) =>
+    name && [
+      name,
+      starters.includes(id) ? 0 : 5 * Math.round(sizes[id] ** 2 / 40),
+    ],
+);
 export const companions = [
   "Cloud dragon",
   "Winged fox",
@@ -320,7 +346,7 @@ export function campAction(s, a, day) {
       check(
         Number.isInteger(target) &&
           target >= 0 &&
-          target < furniture.length &&
+          furniture[target] &&
           !c.owned.includes(target),
       );
       const price = furniture[target][1];

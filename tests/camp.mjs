@@ -93,6 +93,10 @@ try {
   await see("27 Adventure Coins");
   await click(/^Shop/);
   await screen("shop");
+  assert.equal(await p.locator(".camp-product").count(), 28);
+  await click("Preview Star rocket");
+  await p.locator('.try-toy [data-motion="launch"]').waitFor();
+  await see("27 Adventure Coins");
   await earn();
   await see("3 left today");
   await click("Close");
@@ -226,6 +230,37 @@ try {
   await click(/^Treehouse/);
   await click("Upstairs");
   await button("Teddy").waitFor();
+  await home();
+  await p.evaluate(() => {
+    const key = "rising-heroes.practice.v1";
+    const db = JSON.parse(sessionStorage.getItem(key));
+    Object.assign(db.town.camp, {
+      coins: 100,
+      pet: 16,
+      name: "Pine",
+      layout: { 16: [24, 65] },
+      owned: [2, 3, 9, 16],
+    });
+    sessionStorage.setItem(key, JSON.stringify(db));
+  });
+  await p.reload();
+  await click(/^Shop/);
+  await click("Buy Trail radio for 25 coins");
+  await click("Visit treehouse");
+  await click("Place Trail radio");
+  await click("Trail radio");
+  await p.locator('.room-object [data-motion="dance"] .pet-art').waitFor();
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await click("Pine");
+  assert.equal(
+    await p
+      .locator(".room-scene .pet-art")
+      .evaluate((el) => getComputedStyle(el).animationName),
+    "none",
+  );
+  await p.reload();
+  await click(/^Treehouse/);
+  await button("Trail radio").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Camp cards, shop, tap, drag, daily bonus, hatch, persistence and responsive layouts passed.",

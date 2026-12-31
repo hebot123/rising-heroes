@@ -1,7 +1,37 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { act, create, DAY, dateKey } from "../ledger.js";
-import { discover, lives, campView, draw, rarity, stageOf } from "../camp.js";
+import {
+  discover,
+  lives,
+  campView,
+  draw,
+  rarity,
+  stageOf,
+  furniture,
+} from "../camp.js";
+test("Woodland furniture cannot replace pets or debit the wallet", () => {
+  const s = town();
+  const balance = s.wallet;
+  s.camp = { ...campView(s, dateKey(s, now)), coins: 3000, upstairs: {} };
+  for (let target = 12; target <= 16; target++)
+    assert.throws(() => run(s, "campBuy", { target, price: 0 }));
+  assert.equal(furniture.filter(Boolean).length, 28);
+  for (let target = 17; target < furniture.length; target++) {
+    const price = furniture[target][1];
+    const coins = s.camp.coins;
+    assert.throws(() => run(s, "campBuy", { target, price: price - 1 }));
+    run(s, "campBuy", { target, price });
+    assert.equal(s.camp.coins, coins - price);
+    assert.throws(() => run(s, "campBuy", { target, price }));
+    run(s, "campMove", { target, x: 30, y: 60 });
+    run(s, "campMove", { target, x: 40, y: 70, floor: 2 });
+    assert.deepEqual(s.camp.upstairs[target], [40, 70]);
+    assert.equal(s.camp.layout[target], undefined);
+    run(s, "campStore", { target });
+  }
+  assert.equal(s.wallet, balance);
+});
 const now = Date.parse("2026-12-10T04:30:00Z");
 const town = () =>
   create({ zone: "America/New_York", opening: 2350, first: "2026-12-15" }, now);
