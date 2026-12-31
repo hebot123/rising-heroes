@@ -104,6 +104,17 @@ export function RegionCard({ s, now, region, send, busy, summary = false }) {
   );
 }
 function Art({ id, card = false, stage = 3 }) {
+  if (!card && id >= 33)
+    return (
+      <span
+        className="prop sketch-art"
+        aria-hidden="true"
+        style={{
+          backgroundPosition:
+            ((id - 33) % 2) * 100 + "% " + (id >= 35 ? 100 : 0) + "%",
+        }}
+      />
+    );
   if (!card && id >= 17)
     return (
       <span
@@ -1020,19 +1031,16 @@ function Shop({ c, nav, busy, send }) {
       </div>
       <p>Tap a picture to try it out. Use Buy to add it to your basket.</p>
       {[
-        ["Woodland collection", 17],
-        ["Camp favorites", 0],
-      ].map(([title, start]) => (
+        ["Sophie’s designs", 33, 37],
+        ["Woodland collection", 17, 33],
+        ["Camp favorites", 0, 12],
+      ].map(([title, start, end]) => (
         <React.Fragment key={title}>
           <h2>{title}</h2>
           <div className="camp-grid">
-            {furniture
-              .map(
-                (item, id) =>
-                  item && (start === 17 ? id >= 17 : id < 17) && { item, id },
-              )
-              .filter(Boolean)
-              .map(({ item: [name, price], id }) => (
+            {furniture.slice(start, end).map(([name, price], index) => {
+              const id = start + index;
+              return (
                 <div className="camp-product" key={id}>
                   <button
                     className="try-toy"
@@ -1068,7 +1076,8 @@ function Shop({ c, nav, busy, send }) {
                     <small>Save {price - c.coins} more</small>
                   )}
                 </div>
-              ))}
+              );
+            })}
           </div>
         </React.Fragment>
       ))}
@@ -1110,6 +1119,10 @@ const reactions = [
   "A splash of color!",
   "A tiny snowstorm!",
   "Hoot hoot! It’s playtime!",
+  "Slurp! A boba pearl popped up the straw.",
+  "A soft hug from a heart!",
+  "Six slices to share!",
+  "Time for a pizza picnic!",
 ];
 const effects = [
   "z",
@@ -1145,6 +1158,10 @@ const effects = [
   "●",
   "❄",
   "♪",
+  "●",
+  "♥",
+  "🍕",
+  "✦",
 ];
 function AnimatedToy({ id, action, stage, pet = false }) {
   const active = id === action.id;
@@ -1373,7 +1390,8 @@ function Floor({ c, send, busy, nav, upstairs }) {
           return (
             <button
               key={key}
-              className="room-object"
+              className={id === 3 ? "room-object floor-rug" : "room-object"}
+              data-item={id}
               disabled={busy}
               aria-label={label(id)}
               aria-pressed={id === picked}
@@ -1381,23 +1399,27 @@ function Floor({ c, send, busy, nav, upstairs }) {
                 width: sizes[id] + "%",
                 left: "clamp(" + edge + "%," + x + "%," + (100 - edge) + "%)",
                 top:
-                  "clamp(" +
-                  (edge * 16) / 9 +
-                  "%," +
-                  y +
-                  "%," +
-                  (100 - (edge * 16) / 9) +
-                  "%)",
+                  id === 3
+                    ? "clamp(73%," + y + "%,88%)"
+                    : "clamp(" +
+                      (edge * 16) / 9 +
+                      "%," +
+                      y +
+                      "%," +
+                      (100 - (edge * 16) / 9) +
+                      "%)",
                 zIndex:
                   drag?.id === id
                     ? 200
                     : id === 3
                       ? 0
-                      : picked === id
+                      : picked === id && id !== 36 && id !== 2
                         ? 180
                         : id === c.pet
                           ? 150
-                          : Math.round(y) + 1,
+                          : [33, 34, 35].includes(id)
+                            ? 110 + Math.round(y / 4)
+                            : Math.round(y) + 1,
               }}
               onPointerDown={(e) => pointer(e, id)}
               onPointerMove={(e) => move(e, false)}

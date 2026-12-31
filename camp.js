@@ -1,8 +1,8 @@
 // Width as a percentage of the room. IDs also index the illustration sheet.
 export const floorCost = 200;
 export const sizes = [
-  26, 18, 19, 34, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19, 30, 13,
-  11, 17, 12, 18, 14, 23, 24, 15, 18, 10, 22, 21, 14, 16,
+  26, 18, 19, 31, 13, 19, 14, 14, 10, 13, 21, 15, 13, 15, 15, 15, 19, 30, 13,
+  11, 17, 12, 18, 14, 23, 24, 15, 18, 10, 22, 21, 14, 16, 9, 13, 11, 25,
 ];
 const starters = [2, 3, 9];
 // Price by the square footprint, rounded to a five-coin board reward.
@@ -41,6 +41,10 @@ export const furniture = [
   "Forest easel",
   "Snow globe",
   "Owl clock",
+  "Boba drink",
+  "Heart pillow",
+  "Pizza",
+  "Peachwood table",
 ].map(
   (name, id) =>
     name && [

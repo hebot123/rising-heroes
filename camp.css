@@ -292,6 +292,21 @@ button.camp-coins {
 .prop.woodland-art {
   background-image: url("/woodland.webp");
 }
+.prop.sketch-art {
+  background-image: url("/sketchbook.webp");
+  background-size: 200% 200%;
+}
+/* Keep the rug's hit area low and match the perspective of the floorboards. */
+.camp button.room-object.floor-rug {
+  aspect-ratio: 2.5;
+}
+.floor-rug .toy-stage {
+  position: absolute;
+  scale: 1 0.64;
+}
+.room-object[data-item="35"] .toy-stage {
+  scale: 1 0.62;
+}
 .toy-stage {
   position: relative;
   display: block;

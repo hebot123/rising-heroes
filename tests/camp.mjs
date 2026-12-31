@@ -93,7 +93,11 @@ try {
   await see("27 Adventure Coins");
   await click(/^Shop/);
   await screen("shop");
-  assert.equal(await p.locator(".camp-product").count(), 28);
+  assert.equal(await p.locator(".camp-product").count(), 32);
+  await click("Preview Boba drink");
+  await p.locator('.try-toy [data-motion="hop"] .sketch-art').waitFor();
+  await click("Preview Pizza");
+  await see("Sophie’s designs");
   await click("Preview Star rocket");
   await p.locator('.try-toy [data-motion="launch"]').waitFor();
   await see("27 Adventure Coins");
@@ -105,6 +109,11 @@ try {
   await click("Buy Bloom lamp for 25 coins");
   await see("2 Adventure Coins");
   await click("Visit treehouse");
+  const rug = await button("Moon rug").boundingBox();
+  const room = await p.locator(".room-scene").boundingBox();
+  assert.ok(rug.width > 2 * rug.height);
+  assert.ok(rug.y >= room.y + room.height * 0.6);
+  assert.ok(rug.y + rug.height <= room.y + room.height);
   await click("Place Bloom lamp");
   await see("7 Adventure Coins");
   await click("Bloom lamp");

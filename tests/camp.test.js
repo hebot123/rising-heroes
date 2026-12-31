@@ -10,13 +10,13 @@ import {
   stageOf,
   furniture,
 } from "../camp.js";
-test("Woodland furniture cannot replace pets or debit the wallet", () => {
+test("Shop furniture cannot replace pets or debit the wallet", () => {
   const s = town();
   const balance = s.wallet;
   s.camp = { ...campView(s, dateKey(s, now)), coins: 3000, upstairs: {} };
   for (let target = 12; target <= 16; target++)
     assert.throws(() => run(s, "campBuy", { target, price: 0 }));
-  assert.equal(furniture.filter(Boolean).length, 28);
+  assert.equal(furniture.filter(Boolean).length, 32);
   for (let target = 17; target < furniture.length; target++) {
     const price = furniture[target][1];
     const coins = s.camp.coins;
